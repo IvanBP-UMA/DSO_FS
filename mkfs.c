@@ -6,6 +6,10 @@
 
 #include "inode.h"
 #include "superblock.h"
+#include "dentry.h"
+
+#define BACKING_FILE_PERMISSION S_IRUSR | S_IRGRP | S_IROTH | S_IWUSR
+#define ROOT_DIRECTORY_MODE S_IFDIR | S_IRWXU | S_IRGRP | S_IROTH | S_IXGRP | S_IXOTH
 
 int main(int argc, char **argv){
     // Read the command line parameters for fs creation
@@ -32,14 +36,15 @@ int main(int argc, char **argv){
         exit(-1);
     }
 
-    int backing_file_fd = open(argv[4], O_WRONLY | O_CREAT, S_IRUSR | S_IRGRP | S_IROTH | S_IWUSR);
+    int backing_file_fd = open(argv[4], O_WRONLY | O_CREAT, BACKING_FILE_PERMISSION);
     if (backing_file_fd == -1){
         printf("Could not create backing file in path %s\n", argv[4]);
         exit(-1);
     }
 
     // Create the superblock object
-    superblock * sb = (superblock *)malloc(sizeof(superblock));
+    superblock *sb = (superblock *)malloc(sizeof(superblock));
+
     strcpy(sb->fs_label, argv[1]);
     sb->datablock_size = datablock_size;
     sb->datablock_count = fs_size / datablock_size;
@@ -55,9 +60,71 @@ int main(int argc, char **argv){
     sb->free_inode_idx = 0;
     sb->free_datablock_idx = 0;
 
+    // Create root directory inode
+    inode *root_inode = (inode*)malloc(sizeof(inode));
+
+    root_inode->inode_mode = ROOT_DIRECTORY_MODE;
+    root_inode->inode_uid = getuid();
+    root_inode->inode_gid = getgid();
+
+    timespec_get(&(root_inode->inode_ctime), TIME_UTC);
+    timespec_get(&(root_inode->inode_mtime), TIME_UTC);
+    timespec_get(&(root_inode->inode_atime), TIME_UTC);
+
+    root_inode->inode_link_count = 2;
+    root_inode->file_size = sb->datablock_size;
+    root_inode->direct_pointer[0] = 1; // We skip datablock 0 for simplicity
+
+    // Create root directory dentries
+    dentry *current_dir = (dentry*)malloc(sizeof(dentry));
+    dentry *parent_dir = (dentry*)malloc(sizeof(dentry));
+    current_dir->inode_idx = 1; // We skip inode 0 for simplicity
+    strcpy(current_dir->name, ".");
+    parent_dir->inode_idx = 1; // .. also point to cur dir because it is root directory
+    strcpy(parent_dir->name, "..");
+
+    // Modifying superblock accordingly
+    sb->free_inode_count -= 2;
+    sb->free_inode_idx = 2;
+    sb->free_datablock_count -= 2;
+    sb->free_datablock_idx = 2;
+
     // Create the backing file
+    uint8_t bitmap_init = 3; // 0b00000011
     ftruncate(backing_file_fd, sb->datablock_table + (sb->datablock_count * sb->datablock_size));
-    write(backing_file_fd, sb, sizeof(superblock));
+    if (write(backing_file_fd, sb, sizeof(superblock)) != sizeof(superblock)){
+        printf("Write error. Writing superblock\n");
+        exit(-1);
+    } 
+
+    lseek(backing_file_fd, sb->inode_bitmap_start, SEEK_SET);
+    if (write(backing_file_fd, &bitmap_init, 1) != 1){
+        printf("Write error. Writing inode bitmap\n");
+        exit(-1);
+    }
+
+    lseek(backing_file_fd, sb->datablock_bitmap_start, SEEK_SET);
+    if (write(backing_file_fd, &bitmap_init, 1) != 1){
+        printf("Write error. Writing datablock bitmap\n");
+        exit(-1);
+    }
+
+    lseek(backing_file_fd, sb->inode_table + sizeof(inode), SEEK_SET);
+    if (write(backing_file_fd, root_inode, sizeof(inode)) != sizeof(inode)){
+        printf("Write error. Writing root directory inode\n");
+        exit(-1);
+    }
+
+    lseek(backing_file_fd, sb->datablock_table + sb->datablock_size, SEEK_SET);
+    if (write(backing_file_fd, current_dir, sizeof(dentry)) != sizeof(dentry)){
+        printf("Write error. Writing root directory dentry .\n");
+        exit(-1);
+    }
+    if (write(backing_file_fd, parent_dir, sizeof(dentry)) != sizeof(dentry)){
+        printf("Write error. Writing root directory dentry ..\n");
+        exit(-1);
+    }
+
     close(backing_file_fd);
 
     return 0;

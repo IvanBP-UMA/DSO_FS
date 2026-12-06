@@ -4,9 +4,9 @@
 #define DIRECT_POINTERS 12
 
 typedef struct {
-    uint32_t inode_mode;            // Inode file type and permissions
-    uint32_t inode_uid;             // Inode owner user ID
-    uint32_t inode_gid;             // Inode owner group ID
+    mode_t inode_mode;              // Inode file type and permissions
+    uid_t inode_uid;                // Inode owner user ID
+    gid_t inode_gid;                // Inode owner group ID
 
     uint16_t inode_link_count;      // Number of hardlinks (files that share same inode)
 
