@@ -1,4 +1,8 @@
+#include <stdio.h>
+#include <stdlib.h>
+
 #include "myfs_ops.h"
+#include "disk_access.h"
 
 static struct fuse_operations myfs_ops = {
     .getattr = myfs_getattr,
@@ -12,5 +16,22 @@ static struct fuse_operations myfs_ops = {
 };
 
 int main(int argc, char **argv){
+    if ((argc < 3) || (argv[argc-2][0] == '-') || (argv[argc-1][0] == '-')){
+        printf("Incorrect parameters. Usage: %s [FUSE options] <BACKING_FILE> <MOUNT_POINT>\n", argv[0]);
+        exit(-1);
+    }
+
+    // Load superblock and bitmaps
+    myfs_context *context = (myfs_context*)malloc(sizeof(myfs_context));
+    if (myfs_context_init(argv[argc-2], context) == -1){
+        printf("Could not initialise filesystem context from backing file %s\n", argv[argc-2]);
+        exit(-1);
+    };
+
+    // Remove backing files from parameters to initialise fuse
+    argv[argc-2] = argv[argc-1];
+    argv[argc-1] = NULL;
+    argc--;
+
     return fuse_main(argc, argv, &myfs_ops, NULL);
 }

@@ -1,7 +1,7 @@
 #include "myfs_ops.h"
 #include <errno.h>
 
-int myfs_getattr(const char *path, struct stat *stats, struct fuse_file_info *fi){
+int myfs_getattr(const char *path, struct stat *stats){
     return -ENOENT;
 }
 
