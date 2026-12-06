@@ -1,8 +1,10 @@
 #include <stdint.h>
 
 #define MAX_LABEL_LENGTH 16
+#define RATIO_DATABLOCKS_INODE 4
 
-struct sb{
+typedef struct {
+    char fs_label[MAX_LABEL_LENGTH];    // Filesystem label
     uint16_t datablock_size;            // Size of Datablock. Defined on filesystem creation
 
     uint32_t inode_count;               // Number of inodes
@@ -17,6 +19,5 @@ struct sb{
 
     uint32_t inode_table;               // Starting address of inode table
     uint32_t datablock_table;           // Starting address of datablock table
-
-    char fs_label[MAX_LABEL_LENGTH];    // Filesystem label
-};
+    
+} superblock;
