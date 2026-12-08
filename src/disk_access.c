@@ -2,12 +2,13 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <fcntl.h>
 #include <unistd.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
 
-int myfs_context_init(const char * backing_file, myfs_context* context){
+int myfs_context_init(const char *backing_file, myfs_context *context){
     int fd = open(backing_file, O_RDWR);
     if (fd == -1){
         printf("Error opening backing file at path %s\n", backing_file);
@@ -29,5 +30,81 @@ int myfs_context_init(const char * backing_file, myfs_context* context){
     context->datablock_bitmap_size = context->sb->datablock_count/8;
     context->datablock_bitmap = (uint8_t*)(base + context->sb->datablock_bitmap_start);
 
+    context->inode_table = base + context->sb->inode_table;
+    context->datablock_table = base + context->sb->datablock_table;
+
     return 0;
+}
+
+void get_inode_by_idx(int idx, inode **inod, myfs_context *context){
+    *inod = ((inode*)context->inode_table)+idx;
+}
+
+void get_rootdir_inode(inode **inod, myfs_context *context){
+    get_inode_by_idx(1, inod, context);
+}
+
+// Helper function to get the dentry object we are currently searching for
+void current_path_dentry(char *dst, const char *src){
+    int i = 0;
+    while (src[i] != 0 && src[i] != '/'){
+        dst[i] = src[i];
+        i++;
+    }
+}
+
+// Private function to recursively travel down a path
+int travel_path(char *path, inode *parent, inode **inod, myfs_context *context){
+    if (path[0] = '0'){
+        // We've reachede the end of the path succesfully
+        inod = parent;
+        return 0;
+    }else{
+        // Search all dentries in current directory for matching name
+        int i = 0;
+        int found = 0;
+        dentry *dent = (dentry*)malloc(sizeof(dentry));
+        char dentry_search[MAX_NAME_LENGTH];
+        current_path_dentry(dentry_search, path);
+
+        get_dentry(i, dent, parent, context);
+        while (dent->inode_idx > 0 && !found){
+            if (strcmp(dent->name, dentry_search) == 0){
+                found = 1;
+            }
+            i++;
+            get_dentry(i, dent, parent, context);
+        }
+
+        if (found){
+            // Get inode associated with dentry
+            get_inode_by_idx(dent->inode_idx, &parent, context);
+            if (travel_path(path+strlen(dentry_search), parent, inod, context)){
+                // Search eventually fails, propagate 1 return value;
+                return 1;
+            }else{
+                // Successful search
+                return 0;
+            }
+        }else {
+            // Did not find dentry with same name
+            return 1;
+        }
+    }
+}
+
+void get_inode_by_path(const char *path, inode **inod, myfs_context *context){
+    inode *rootdir = (inode*)malloc(sizeof(inode));
+    get_rootdir_inode(&rootdir, context);
+    if (travel_path(path+1, rootdir, inod, context)){
+        *inod = NULL;
+    };
+}
+
+void get_dentry(int idx, dentry *dent, inode *inod, myfs_context* context){
+
+}
+
+int get_used_blocks(inode *inod, myfs_context *context){
+    return inod->file_size / context->sb->datablock_size;
 }
