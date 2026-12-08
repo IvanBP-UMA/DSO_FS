@@ -33,5 +33,5 @@ int main(int argc, char **argv){
     argv[argc-1] = NULL;
     argc--;
 
-    return fuse_main(argc, argv, &myfs_ops, NULL);
+    return fuse_main(argc, argv, &myfs_ops, context);
 }
