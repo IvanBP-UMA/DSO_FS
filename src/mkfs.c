@@ -4,9 +4,9 @@
 #include <fcntl.h>
 #include <unistd.h>
 
-#include "inode.h"
-#include "superblock.h"
-#include "dentry.h"
+#include "fs_objects/inode.h"
+#include "fs_objects/superblock.h"
+#include "fs_objects/dentry.h"
 
 #define BACKING_FILE_PERMISSION S_IRUSR | S_IRGRP | S_IROTH | S_IWUSR
 #define ROOT_DIRECTORY_MODE S_IFDIR | S_IRWXU | S_IRGRP | S_IROTH | S_IXGRP | S_IXOTH
