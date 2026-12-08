@@ -1,6 +1,3 @@
 /out/*
-!/out/.gitkeep
 /mount_point/*
-!/mount_point/.gitkeep
 /build/*
-!/build/.gitkeep
