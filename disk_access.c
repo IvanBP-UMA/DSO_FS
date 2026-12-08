@@ -13,21 +13,29 @@ int myfs_context_init(const char * backing_file, myfs_context* context){
     }
     context->backing_file_fd = fd;
 
+    // We do an initial mapping to get the superblock and know the size of the bitmaps we'll want to map
     context->sb = (superblock*)mmap(NULL, sizeof(superblock), PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
     if (context->sb == MAP_FAILED){
         printf("Error mapping superblock to memory\n");
         return -1;
     }
-    context->inode_bitmap = (uint8_t*)mmap(NULL, context->sb->inode_count/8, PROT_READ | PROT_WRITE, MAP_SHARED, fd, context->sb->inode_bitmap_start);
-    if (context->inode_bitmap == MAP_FAILED){
-        printf("Error mapping inode_bitmap to memory\n");
+    uint32_t context_size = context->sb->datablock_bitmap_start + context->sb->datablock_count/8;
+    if (munmap(context->sb, sizeof(superblock)) == -1){
+        printf("Error unmapping superblock\n");
         return -1;
     }
-    context->datablock_bitmap = (uint8_t*)mmap(NULL, context->sb->datablock_count/8, PROT_READ | PROT_WRITE, MAP_SHARED, fd, context->sb->datablock_bitmap_start);
-    if (context->datablock_bitmap == MAP_FAILED){
-        printf("Error mapping data block bitmap to memory\n");
+
+    void *base = mmap(NULL, context_size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+    if (base == MAP_FAILED){
+        printf("Error mapping context (superblock and bitmaps) to memory\n");
         return -1;
     }
+
+    context->sb = (superblock*)base;
+    context->inode_bitmap_size = context->sb->inode_count/8;
+    context->inode_bitmap = (uint8_t*)(base + context->sb->inode_bitmap_start);
+    context->datablock_bitmap_size = context->sb->datablock_count/8;
+    context->datablock_bitmap = (uint8_t*)(base + context->sb->datablock_bitmap_start);
 
     return 0;
 }
