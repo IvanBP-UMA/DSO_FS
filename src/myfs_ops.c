@@ -33,7 +33,7 @@ int myfs_getattr(const char *path, struct stat *stbuf){
 
 int myfs_readdir(const char *path, void *buf, fuse_fill_dir_t filler, off_t offset, struct fuse_file_info *fi){
     myfs_context *context = (myfs_context*)fuse_get_context()->private_data;
-    inode *inod = (inode*)malloc(sizeof(inode));
+    inode *inod;
     get_inode_by_path(path, &inod, context);
 
     if (inod == NULL){

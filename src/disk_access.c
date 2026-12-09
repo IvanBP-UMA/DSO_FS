@@ -50,13 +50,21 @@ void get_rootdir_inode(inode **inod, myfs_context *context){
 }
 
 // Helper function to get the dentry object we are currently searching for
-void current_path_dentry(char *dst, const char *src){
+int current_path_dentry(char *dst, const char *src){
     int i = 0;
-    while (src[i] != 0 && src[i] != '/'){
+    while (i<MAX_NAME_LENGTH && src[i] != 0 && src[i] != '/'){
         dst[i] = src[i];
         i++;
     }
+
+    // We've reached the MAX_NAME_LENGTH without finding '/' or string terminator
+    // Dentry name is longer that permitted
+    if (i==MAX_NAME_LENGTH){
+        return 1;
+    }
+
     dst[i] = 0;
+    return 0;
 }
 
 // Private function to recursively travel down a path
@@ -68,30 +76,39 @@ int travel_path(const char *path, inode *parent, inode **inod, myfs_context *con
     }else{
         // Search all dentries in current directory for matching name
         int i = 0;
-        int found = 0;
-        dentry *dent = (dentry*)malloc(sizeof(dentry));
+        dentry *dent;
         char dentry_search[MAX_NAME_LENGTH];
-        current_path_dentry(dentry_search, path);
+
+        if (current_path_dentry(dentry_search, path)){
+            return 1;
+        }
 
         get_dentry(i, &dent, parent, context);
-        while (dent != NULL && !found){
+        while (dent != NULL){
             if (strcmp(dent->name, dentry_search) == 0){
-                found = 1;
+                break;
             }
             i++;
             get_dentry(i, &dent, parent, context);
         }
 
-        if (found){
-            // Get inode associated with dentry
+        if (dent != NULL){
+            // Get inode associated with dentry. It will be the parent in next recursion
             get_inode_by_idx(dent->inode_idx, &parent, context);
-            if (travel_path(path+strlen(dentry_search), parent, inod, context)){
-                // Search eventually fails, propagate 1 return value;
+            if (parent == NULL){
+                // Dentry exists but has invalid inode_idx. Should not happen
                 return 1;
             }else{
-                // Successful search
-                return 0;
-            }
+                const char *new_path = path+strlen(dentry_search);
+                if (*new_path == '/') new_path++;
+                if (travel_path(new_path, parent, inod, context)){
+                    // Search eventually fails, propagate 1 return value;
+                    return 1;
+                }else{
+                    // Successful search
+                    return 0;
+                }
+            } 
         }else {
             // Did not find dentry with same name
             return 1;
@@ -100,7 +117,7 @@ int travel_path(const char *path, inode *parent, inode **inod, myfs_context *con
 }
 
 void get_inode_by_path(const char *path, inode **inod, myfs_context *context){
-    inode *rootdir = (inode*)malloc(sizeof(inode));
+    inode *rootdir;
     get_rootdir_inode(&rootdir, context);
     if (travel_path(path+1, rootdir, inod, context)){
         *inod = NULL;
