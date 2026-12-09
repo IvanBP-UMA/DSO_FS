@@ -33,11 +33,16 @@ int myfs_context_init(const char *backing_file, myfs_context *context){
     context->inode_table = base + context->sb->inode_table;
     context->datablock_table = base + context->sb->datablock_table;
 
+    context->dentries_per_datablock = context->sb->datablock_size / sizeof(dentry);
     return 0;
 }
 
 void get_inode_by_idx(int idx, inode **inod, myfs_context *context){
-    *inod = ((inode*)context->inode_table)+idx;
+    if ((idx < 1) || (idx >= context->sb->inode_count)){
+        *inod = NULL;
+    }else{
+        *inod = ((inode*)context->inode_table)+idx;
+    }
 }
 
 void get_rootdir_inode(inode **inod, myfs_context *context){
@@ -51,13 +56,14 @@ void current_path_dentry(char *dst, const char *src){
         dst[i] = src[i];
         i++;
     }
+    dst[i] = 0;
 }
 
 // Private function to recursively travel down a path
-int travel_path(char *path, inode *parent, inode **inod, myfs_context *context){
-    if (path[0] = '0'){
-        // We've reachede the end of the path succesfully
-        inod = parent;
+int travel_path(const char *path, inode *parent, inode **inod, myfs_context *context){
+    if (path[0] == 0){
+        // We've reached the end of the path succesfully
+        *inod = parent;
         return 0;
     }else{
         // Search all dentries in current directory for matching name
@@ -67,13 +73,13 @@ int travel_path(char *path, inode *parent, inode **inod, myfs_context *context){
         char dentry_search[MAX_NAME_LENGTH];
         current_path_dentry(dentry_search, path);
 
-        get_dentry(i, dent, parent, context);
-        while (dent->inode_idx > 0 && !found){
+        get_dentry(i, &dent, parent, context);
+        while (dent != NULL && !found){
             if (strcmp(dent->name, dentry_search) == 0){
                 found = 1;
             }
             i++;
-            get_dentry(i, dent, parent, context);
+            get_dentry(i, &dent, parent, context);
         }
 
         if (found){
@@ -101,10 +107,22 @@ void get_inode_by_path(const char *path, inode **inod, myfs_context *context){
     };
 }
 
-void get_dentry(int idx, dentry *dent, inode *inod, myfs_context* context){
+void get_dentry(int idx, dentry **dent, inode *inod, myfs_context* context){
+    if ((!(inod->inode_mode & S_IFDIR)) || (idx >= (context->dentries_per_datablock * inod->allocated_blocks))){
+        *dent = NULL;
+    }else{
+        // Get datablock with dentry idx
+        uint8_t pointer_idx = idx/context->dentries_per_datablock;
+        uint32_t datablock_idx = inod->direct_pointer[pointer_idx];
+        void *datablock = ((uint8_t*)context->datablock_table) + (datablock_idx * context->sb->datablock_size);
+        *dent = (dentry*)datablock;
 
-}
-
-int get_used_blocks(inode *inod, myfs_context *context){
-    return inod->file_size / context->sb->datablock_size;
+        // Move to specific dentry within datablock
+        *dent += idx % (context->dentries_per_datablock);
+    
+        // Unused dentry in allocated datablock returns NULL
+        if ((*dent)->inode_idx == 0){
+            *dent = NULL;
+        }
+    }
 }

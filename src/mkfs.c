@@ -73,6 +73,7 @@ int main(int argc, char **argv){
 
     root_inode->inode_link_count = 2;
     root_inode->file_size = sb->datablock_size;
+    root_inode->allocated_blocks = 1;
     root_inode->direct_pointer[0] = 1; // We skip datablock 0 for simplicity
 
     // Create root directory dentries

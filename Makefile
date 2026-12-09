@@ -1,6 +1,6 @@
 CC := gcc
 INCLUDE_FLAGS := -Iinclude
-CFLAGS := $(INCLUDE_FLAGS) -D_FILE_OFFSET_BITS=64 -pthread
+CFLAGS := $(INCLUDE_FLAGS) -D_FILE_OFFSET_BITS=64 -pthread -Wall
 LDFLAGS := -pthread
 LDLIBS := -lfuse
 
@@ -11,7 +11,7 @@ OUT_DIR := out
 
 TARGET := $(OUT_DIR)/myfs_fuse
 
-SRCS := $(SRC_DIR)/main.c $(SRC_DIR)/disk_access.c $(SRC_DIR)/myfs_ops.c
+SRCS := $(filter-out $(SRC_DIR)/mkfs.c,$(wildcard $(SRC_DIR)/*.c))
 OBJS := $(patsubst $(SRC_DIR)/%.c,$(OBJ_DIR)/%.o,$(SRCS))
 
 MKFS_SRC := $(SRC_DIR)/mkfs.c
@@ -50,7 +50,7 @@ debug: $(TARGET) | $(MOUNT_POINT)
 	./$(TARGET) -d -f $(BACKING_FILE) $(MOUNT_POINT)
 
 # Unmounts fuse fs
-umount: | $(MOUNT_POINT)
+umount:
 	fusermount -u $(MOUNT_POINT)
 
 # Create mount directory

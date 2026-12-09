@@ -1,5 +1,7 @@
 #include "myfs_ops.h"
 
+#include <stdlib.h>
+#include <stdio.h>
 #include <string.h>
 #include <errno.h>
 
@@ -10,9 +12,11 @@ int myfs_getattr(const char *path, struct stat *stbuf){
     memset(stbuf, 0, sizeof(struct stat));
 
     inode *inod;
-    if (strcmp(path, "/") == 0){
-        get_rootdir_inode(&inod, context);
+    get_inode_by_path(path, &inod, context);
 
+    if (inod == NULL){
+        return -ENOENT;
+    }else{
         stbuf->st_mode = inod->inode_mode;
         stbuf->st_nlink = inod->inode_link_count;
         stbuf->st_uid = inod->inode_uid;
@@ -21,16 +25,32 @@ int myfs_getattr(const char *path, struct stat *stbuf){
         stbuf->st_mtim = inod->inode_mtime;
         stbuf->st_ctim = inod->inode_ctime;
         stbuf->st_size = inod->file_size;
-        stbuf->st_blocks = get_used_blocks(inod, context);
-    }else{
-        return -ENOENT;
+        stbuf->st_blocks = inod->allocated_blocks;
     }
 
     return 0;
 }
 
 int myfs_readdir(const char *path, void *buf, fuse_fill_dir_t filler, off_t offset, struct fuse_file_info *fi){
-    return -ENOENT;
+    myfs_context *context = (myfs_context*)fuse_get_context()->private_data;
+    inode *inod = (inode*)malloc(sizeof(inode));
+    get_inode_by_path(path, &inod, context);
+
+    if (inod == NULL){
+        return -ENOENT;
+    } else if (inod->inode_mode & S_IFDIR){
+        dentry *dent = (dentry*)malloc(sizeof(dentry));
+        int i = 0;
+        get_dentry(i, &dent, inod, context);
+
+        while(dent != NULL){
+            if (filler(buf, dent->name, NULL, 0) != 0) return -ENOMEM;
+            i++;
+            get_dentry(i, &dent, inod, context);
+        }
+    }
+
+    return 0;
 }
 
 int myfs_open(const char *path, struct fuse_file_info *fi){

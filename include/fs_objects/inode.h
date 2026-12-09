@@ -1,5 +1,6 @@
 #include <stdint.h>
 #include <time.h>
+#include <sys/types.h>
 
 #define DIRECT_POINTERS 12
 
@@ -15,7 +16,9 @@ typedef struct {
     struct timespec inode_ctime;    // Inode creation time
 
     uint32_t file_size;             // Size of file associated with inode
-    uint32_t direct_pointer[12];    // Direct data pointers
+    uint32_t allocated_blocks;      // Number of allocated blocks (Used data pointers)
+    uint32_t direct_pointer[DIRECT_POINTERS];    // Direct data pointers
 } inode;
 
+void debug_print_inode(inode *inod);
 
