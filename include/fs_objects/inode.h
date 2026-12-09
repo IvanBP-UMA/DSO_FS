@@ -1,3 +1,6 @@
+#ifndef _INODE_H_
+#define _INODE_H_
+
 #include <stdint.h>
 #include <time.h>
 #include <sys/types.h>
@@ -22,3 +25,4 @@ typedef struct {
 
 void debug_print_inode(inode *inod);
 
+#endif

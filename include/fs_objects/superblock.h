@@ -1,3 +1,6 @@
+#ifndef _SUPERBLOCK_H_
+#define _SUPERBLOCK_H_
+
 #include <stdint.h>
 
 #define MAX_LABEL_LENGTH 16
@@ -21,3 +24,5 @@ typedef struct {
     uint32_t datablock_table;           // Starting address of datablock table
     
 } superblock;
+
+#endif

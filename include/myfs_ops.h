@@ -1,3 +1,6 @@
+#ifndef _MYFS_OPS_H_
+#define _MYFS_OPS_H_
+
 #define FUSE_USE_VERSION 26
 #include <fuse.h>
 
@@ -9,3 +12,5 @@ int myfs_write(const char *path, const char *buf, size_t size, off_t offset, str
 int myfs_create(const char *path, mode_t mode, struct fuse_file_info *fi);
 int myfs_mkdir(const char *path, mode_t mode);
 int myfs_rmdir(const char *path);
+
+#endif
