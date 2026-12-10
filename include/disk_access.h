@@ -1,3 +1,6 @@
+#ifndef _DISK_ACCESS_H_
+#define _DISK_ACCESS_H_
+
 #include <stdint.h>
 
 #include "fs_objects/superblock.h"
@@ -32,4 +35,9 @@ void get_rootdir_inode(inode **inod, myfs_context *context);
 void get_inode_by_path(const char *path, inode **inod, myfs_context *context);
 
 // Get dentry number idx associated to inode inod. If inod is not directory or there is no dentry number idx, *dent points to NULL
-void get_dentry(int idx, dentry **dent, inode *inod, myfs_context* context);
+void get_dentry(int idx, dentry **dent, inode *inod, myfs_context *context);
+
+// Create new file and point *inod to associated inode. If file cannot be created *inod points to NULL
+void create_new_file(const char *path, mode_t mode, uid_t uid, gid_t gid, inode **inod, myfs_context *context);
+
+#endif

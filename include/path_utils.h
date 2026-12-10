@@ -5,7 +5,7 @@
 int current_path_dentry(char *dst, const char *src, int max_length);
 
 // Stores in dst the filename removing the preceeding path. If it exceeds max_length, returns 1, otherwise returns 0
-int get_filename(char *dst, char *path, int max_length);
+int get_filename(char *dst, const char *path, int max_length);
 
 // Move path pointer past slashes found in the path
 void skip_slashes(const char **path);

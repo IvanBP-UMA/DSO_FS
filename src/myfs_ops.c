@@ -101,7 +101,23 @@ int myfs_write(const char *path, const char *buf, size_t size, off_t offset, str
 }
 
 int myfs_create(const char *path, mode_t mode, struct fuse_file_info *fi){
-    return -ENOENT;
+    struct fuse_context *fuse_cont = fuse_get_context();
+    myfs_context *context = fuse_cont->private_data;
+    
+    inode *inod;
+
+    get_inode_by_path(path, &inod, context);
+    if (inod == NULL){ // File doesnt exist, we have to create it
+        create_new_file(path, mode, fuse_cont->uid, fuse_cont->gid, &inod, context);
+        if (inod == NULL){
+            // File creation failed at some point
+            return -ENOMEM;
+        }
+    }else{ // Path already exists, can't create file
+        return -EEXIST;
+    }
+    
+    return 0;
 }
 
 int myfs_mkdir(const char *path, mode_t mode){

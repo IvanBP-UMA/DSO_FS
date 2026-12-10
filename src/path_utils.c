@@ -19,7 +19,7 @@ int current_path_dentry(char *dst, const char *src, int max_length){
     return 0;
 }
 
-int get_filename(char *dst, char *path, int max_length){
+int get_filename(char *dst, const char *path, int max_length){
     // Search '/' to know where filename begins
     size_t path_len = strlen(path);
     path+=path_len-1;
@@ -36,16 +36,18 @@ int get_filename(char *dst, char *path, int max_length){
 
     // Store filename in dst
     path++;
-    for (int j = 0; j<i; j++){
+    int j;
+    for (j = 0; j<i; j++){
         dst[j] = *path;
         path++;
     }
+    dst[j] = 0;
 
     return 0;
 }
 
 void skip_slashes(const char **path){
-    while (**path == '/' || **path == 0){
+    while (**path == '/' || **path != 0){
         (*path)++;
     }
 }
@@ -59,5 +61,6 @@ void remove_filename(char *path){
     }
 
     // Terminate string earlier, on first slash '/' from the back
-    path = 0;
+    path++;
+    *path = 0;
 }
