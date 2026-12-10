@@ -54,7 +54,42 @@ int myfs_readdir(const char *path, void *buf, fuse_fill_dir_t filler, off_t offs
 }
 
 int myfs_open(const char *path, struct fuse_file_info *fi){
-    return -ENOENT;
+    myfs_context *context = (myfs_context*)fuse_get_context()->private_data;
+    inode *inod;
+    get_inode_by_path(path, &inod, context);
+    if(inod == NULL) return -ENOENT;
+    if(!S_ISREG(inod->inode_mode)) return -EISDIR;
+    int mode = fi->flags & O_ACCMODE;
+    if(fuse_get_context()->uid == inod->inode_uid){
+        switch(mode){
+            case O_RDONLY:  if(!(inod->inode_mode & S_IRUSR)) return -EACCES;
+                            break;
+            case O_WRONLY:  if(!(inod->inode_mode & S_IWUSR)) return -EACCES;
+                            break;
+            case O_RDWR:    if(!(inod->inode_mode & S_IWUSR) || !(inod->inode_mode & S_IRUSR)) return -EACCES;
+                            break;
+        }
+    }else if(fuse_get_context()->gid == inod->inode_gid){
+        switch(mode){
+            case O_RDONLY:  if(!(inod->inode_mode & S_IRGRP)) return -EACCES;
+                            break;
+            case O_WRONLY:  if(!(inod->inode_mode & S_IWGRP)) return -EACCES;
+                            break;
+            case O_RDWR:    if(!(inod->inode_mode & S_IWGRP) || !(inod->inode_mode & S_IRGRP)) return -EACCES;
+                            break;
+        }
+    }else{
+        switch(mode){
+            case O_RDONLY:  if(!(inod->inode_mode & S_IROTH)) return -EACCES;
+                            break;
+            case O_WRONLY:  if(!(inod->inode_mode & S_IWOTH)) return -EACCES;
+                            break;
+            case O_RDWR:    if(!(inod->inode_mode & S_IWOTH) || !(inod->inode_mode & S_IROTH)) return -EACCES;
+                            break;
+            default:    return -EINVAL;
+        }
+    }
+    return 0;
 }
 
 int myfs_read(const char *path, char *buf, size_t size, off_t offset, struct fuse_file_info *fi){
