@@ -12,21 +12,17 @@ int myfs_getattr(const char *path, struct stat *stbuf){
     memset(stbuf, 0, sizeof(struct stat));
 
     inode *inod;
-    get_inode_by_path(context, path, &inod);
+    if (!get_inode_by_path(context, path, &inod)) return -ENOENT;
 
-    if (inod == NULL){
-        return -ENOENT;
-    }else{
-        stbuf->st_mode = inod->inode_mode;
-        stbuf->st_nlink = inod->inode_link_count;
-        stbuf->st_uid = inod->inode_uid;
-        stbuf->st_gid = inod->inode_gid;
-        stbuf->st_atim = inod->inode_atime;
-        stbuf->st_mtim = inod->inode_mtime;
-        stbuf->st_ctim = inod->inode_ctime;
-        stbuf->st_size = inod->file_size;
-        stbuf->st_blocks = inod->allocated_blocks;
-    }
+    stbuf->st_mode = inod->inode_mode;
+    stbuf->st_nlink = inod->inode_link_count;
+    stbuf->st_uid = inod->inode_uid;
+    stbuf->st_gid = inod->inode_gid;
+    stbuf->st_atim = inod->inode_atime;
+    stbuf->st_mtim = inod->inode_mtime;
+    stbuf->st_ctim = inod->inode_ctime;
+    stbuf->st_size = inod->file_size;
+    stbuf->st_blocks = inod->allocated_blocks;
 
     return 0;
 }
@@ -34,20 +30,17 @@ int myfs_getattr(const char *path, struct stat *stbuf){
 int myfs_readdir(const char *path, void *buf, fuse_fill_dir_t filler, off_t offset, struct fuse_file_info *fi){
     myfs_context *context = (myfs_context*)fuse_get_context()->private_data;
     inode *inod;
-    get_inode_by_path(context, path, &inod);
+    if (!get_inode_by_path(context, path, &inod)) return -ENOENT;
+    if (!(S_ISDIR(inod->inode_mode))) return -ENOENT;
 
-    if (inod == NULL){
-        return -ENOENT;
-    } else if (inod->inode_mode & S_IFDIR){
-        dentry *dent = (dentry*)malloc(sizeof(dentry));
-        int i = 0;
+    dentry *dent;
+    int i = 0;
+    get_dentry(context, inod, i, &dent);
+
+    while(dent != NULL){
+        if (filler(buf, dent->name, NULL, 0) != 0) return -ENOMEM;
+        i++;
         get_dentry(context, inod, i, &dent);
-
-        while(dent != NULL){
-            if (filler(buf, dent->name, NULL, 0) != 0) return -ENOMEM;
-            i++;
-            get_dentry(context, inod, i, &dent);
-        }
     }
 
     return 0;
@@ -56,9 +49,7 @@ int myfs_readdir(const char *path, void *buf, fuse_fill_dir_t filler, off_t offs
 int myfs_open(const char *path, struct fuse_file_info *fi){
     myfs_context *context = (myfs_context*)fuse_get_context()->private_data;
     inode *inod;
-    get_inode_by_path(context, path, &inod);
-
-    if(inod == NULL) return -ENOENT;
+    if (!get_inode_by_path(context, path, &inod)) return -ENOENT;
     if(!S_ISREG(inod->inode_mode)) return -EISDIR;
 
     int mode = fi->flags & O_ACCMODE;
@@ -144,4 +135,14 @@ int myfs_mkdir(const char *path, mode_t mode){
 
 int myfs_rmdir(const char *path){
     return -ENOENT;
+}
+
+int myfs_utimens(const char *path, const struct timespec tv[2]){
+    myfs_context *context = (myfs_context*)fuse_get_context()->private_data;
+    inode *inod;
+    if (!get_inode_by_path(context, path, &inod)) return -ENOENT;
+
+    inod->inode_atime = tv[0];
+    inod->inode_mtime = tv[1];
+    return 0;
 }

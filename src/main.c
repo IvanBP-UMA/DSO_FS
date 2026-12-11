@@ -12,7 +12,8 @@ static struct fuse_operations myfs_ops = {
     .write = myfs_write,
     .create = myfs_create,
     .mkdir = myfs_mkdir,
-    .rmdir = myfs_rmdir
+    .rmdir = myfs_rmdir,
+    .utimens = myfs_utimens
 };
 
 int main(int argc, char **argv){

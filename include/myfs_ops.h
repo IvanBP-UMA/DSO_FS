@@ -12,5 +12,6 @@ int myfs_write(const char *path, const char *buf, size_t size, off_t offset, str
 int myfs_create(const char *path, mode_t mode, struct fuse_file_info *fi);
 int myfs_mkdir(const char *path, mode_t mode);
 int myfs_rmdir(const char *path);
+int myfs_utimens(const char *path, const struct timespec tv[2]);
 
 #endif

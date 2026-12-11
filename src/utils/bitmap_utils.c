@@ -13,15 +13,18 @@ void update_inode_bitmap_use(myfs_context *context, uint32_t idx){
     uint8_t j = idx%8;
     while (i<context->inode_bitmap_size && !found){
         while (j<8 && !found){
-            if (!(*bitmap & (1 << j))){
+            if (!(bitmap[i] & (1 << j))){
                 context->sb->free_inode_idx = i*8 +j;
                 found = 1;
             }
             j++;
         }
-        bitmap++;
         i++;
         j=0;
+    }
+
+    if (!found){
+        context->sb->free_inode_idx = 0;
     }
 
     context->sb->free_inode_count--;
@@ -54,15 +57,18 @@ void update_datablock_bitmap_use(myfs_context *context, uint32_t idx){
     uint8_t j = idx%8;
     while (i<context->datablock_bitmap_size && !found){
         while (j<8 && !found){
-            if (!(*bitmap & (1 << j))){
+            if (!(bitmap[i] & (1 << j))){
                 context->sb->free_datablock_idx = i*8 +j;
                 found = 1;
             }
             j++;
         }
-        bitmap++;
         i++;
         j=0;
+    }
+
+    if (!found){
+        context->sb->free_datablock_idx = 0;
     }
 
     context->sb->free_datablock_count--;
