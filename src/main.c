@@ -23,7 +23,7 @@ int main(int argc, char **argv){
 
     // Load superblock and bitmaps
     myfs_context *context = (myfs_context*)malloc(sizeof(myfs_context));
-    if (myfs_context_init(argv[argc-2], context) == -1){
+    if (myfs_context_init(argv[argc-2], context)){
         printf("Could not initialise filesystem context from backing file %s\n", argv[argc-2]);
         exit(-1);
     };
