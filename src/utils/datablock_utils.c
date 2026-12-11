@@ -1,9 +1,9 @@
-#include "datablock_utils.h"
+#include "utils/datablock_utils.h"
 
 #include <sys/stat.h>
 #include <string.h>
 
-#include "bitmap_utils.h"
+#include "utils/bitmap_utils.h"
 
 void get_datablock_by_idx(myfs_context *context, uint32_t idx, uint8_t **datablock){
     if ((idx < 1) || (idx > context->sb->datablock_count)){

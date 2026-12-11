@@ -1,4 +1,4 @@
-#include "bitmap_utils.h"
+#include "utils/bitmap_utils.h"
 
 void update_inode_bitmap_use(myfs_context *context, uint32_t idx){
     // Update the bit in position idx to 1

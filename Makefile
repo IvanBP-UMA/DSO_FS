@@ -11,7 +11,7 @@ OUT_DIR := out
 
 TARGET := $(OUT_DIR)/myfs_fuse
 
-SRCS := $(filter-out $(SRC_DIR)/mkfs.c,$(wildcard $(SRC_DIR)/*.c))
+SRCS := $(filter-out $(SRC_DIR)/mkfs.c,$(sort $(shell find $(SRC_DIR) -name '*.c')))
 OBJS := $(patsubst $(SRC_DIR)/%.c,$(OBJ_DIR)/%.o,$(SRCS))
 
 MKFS_SRC := $(SRC_DIR)/mkfs.c
@@ -31,6 +31,7 @@ $(TARGET): $(OBJS) | $(OUT_DIR)
 	$(CC) $(OBJS) -o $@ $(LDFLAGS) $(LDLIBS)
 
 $(OBJ_DIR)/%.o: $(SRC_DIR)/%.c | $(OBJ_DIR)
+	@mkdir -p $(@D)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 # Create out directory
@@ -72,7 +73,7 @@ mkfs: $(MKFS_TARGET)
 
 # Clean main.c compilation results
 clean: 
-	-rm $(OBJ_DIR)/*.o
+	-rm -rf $(OBJ_DIR)/*
 	-rm $(TARGET)
 
 # Clean formatter compilation results

@@ -8,10 +8,10 @@
 #include <sys/mman.h>
 #include <sys/stat.h>
 
-#include "path_utils.h"
-#include "bitmap_utils.h"
-#include "dentry_utils.h"
-#include "inode_utils.h"
+#include "utils/path_utils.h"
+#include "utils/bitmap_utils.h"
+#include "utils/dentry_utils.h"
+#include "utils/inode_utils.h"
 
 int myfs_context_init(myfs_context *context, const char *backing_file){
     int fd = open(backing_file, O_RDWR);

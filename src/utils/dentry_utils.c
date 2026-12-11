@@ -1,8 +1,8 @@
-#include "dentry_utils.h"
+#include "utils/dentry_utils.h"
 
 #include <sys/stat.h>
 
-#include "datablock_utils.h"
+#include "utils/datablock_utils.h"
 
 void get_dentry_by_idx(myfs_context* context, inode *dir, int idx, dentry **dent){
     if ((!(dir->inode_mode & S_IFDIR)) || (idx >= (context->dentries_per_datablock * dir->allocated_blocks))){

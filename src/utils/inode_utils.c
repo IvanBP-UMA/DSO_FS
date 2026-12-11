@@ -1,6 +1,6 @@
-#include "inode_utils.h"
+#include "utils/inode_utils.h"
 
-#include "bitmap_utils.h"
+#include "utils/bitmap_utils.h"
 
 void get_inode_by_idx(myfs_context *context, int idx, inode **inod){
     if ((idx < 1) || (idx >= context->sb->inode_count)){
