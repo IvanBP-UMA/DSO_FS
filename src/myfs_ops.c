@@ -12,7 +12,7 @@ int myfs_getattr(const char *path, struct stat *stbuf){
     memset(stbuf, 0, sizeof(struct stat));
 
     inode *inod;
-    get_inode_by_path(path, &inod, context);
+    get_inode_by_path(context, path, &inod);
 
     if (inod == NULL){
         return -ENOENT;
@@ -34,19 +34,19 @@ int myfs_getattr(const char *path, struct stat *stbuf){
 int myfs_readdir(const char *path, void *buf, fuse_fill_dir_t filler, off_t offset, struct fuse_file_info *fi){
     myfs_context *context = (myfs_context*)fuse_get_context()->private_data;
     inode *inod;
-    get_inode_by_path(path, &inod, context);
+    get_inode_by_path(context, path, &inod);
 
     if (inod == NULL){
         return -ENOENT;
     } else if (inod->inode_mode & S_IFDIR){
         dentry *dent = (dentry*)malloc(sizeof(dentry));
         int i = 0;
-        get_dentry(i, &dent, inod, context);
+        get_dentry(context, inod, i, &dent);
 
         while(dent != NULL){
             if (filler(buf, dent->name, NULL, 0) != 0) return -ENOMEM;
             i++;
-            get_dentry(i, &dent, inod, context);
+            get_dentry(context, inod, i, &dent);
         }
     }
 
@@ -56,9 +56,11 @@ int myfs_readdir(const char *path, void *buf, fuse_fill_dir_t filler, off_t offs
 int myfs_open(const char *path, struct fuse_file_info *fi){
     myfs_context *context = (myfs_context*)fuse_get_context()->private_data;
     inode *inod;
-    get_inode_by_path(path, &inod, context);
+    get_inode_by_path(context, path, &inod);
+
     if(inod == NULL) return -ENOENT;
     if(!S_ISREG(inod->inode_mode)) return -EISDIR;
+
     int mode = fi->flags & O_ACCMODE;
     if(fuse_get_context()->uid == inod->inode_uid){
         switch(mode){
@@ -106,9 +108,9 @@ int myfs_create(const char *path, mode_t mode, struct fuse_file_info *fi){
     
     inode *inod;
 
-    get_inode_by_path(path, &inod, context);
+    get_inode_by_path(context, path, &inod);
     if (inod == NULL){ // File doesnt exist, we have to create it
-        create_new_file(path, mode, fuse_cont->uid, fuse_cont->gid, &inod, context);
+        create_new_file(context, path, mode, fuse_cont->uid, fuse_cont->gid, &inod);
         if (inod == NULL){
             // File creation failed at some point
             return -ENOMEM;

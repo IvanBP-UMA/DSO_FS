@@ -26,11 +26,10 @@ void get_free_datablock(myfs_context *context, inode *inod, uint8_t **datablock)
     inod->allocated_blocks++;
 
     // Update superblock
-    update_datablock_bitmap_use(datablock_idx, context);
-    context->sb->free_datablock_count--;
+    update_datablock_bitmap_use(context, datablock_idx);
 
     // Store pointer to allocated datablock
-    *datablock = ((uint8_t*)context->datablock_table) + (datablock_idx * context->sb->datablock_size);
+    *datablock = (context->datablock_table) + (datablock_idx * context->sb->datablock_size);
 
     // If new datablock is for directory inode it needs to be initialised to 0. Size must also be increased
     if (inod->inode_mode & S_IFDIR){

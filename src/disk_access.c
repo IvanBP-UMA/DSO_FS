@@ -11,8 +11,9 @@
 #include "path_utils.h"
 #include "bitmap_utils.h"
 #include "dentry_utils.h"
+#include "inode_utils.h"
 
-int myfs_context_init(const char *backing_file, myfs_context *context){
+int myfs_context_init(myfs_context *context, const char *backing_file){
     int fd = open(backing_file, O_RDWR);
     if (fd == -1){
         printf("Error opening backing file at path %s\n", backing_file);
@@ -41,24 +42,8 @@ int myfs_context_init(const char *backing_file, myfs_context *context){
     return 0;
 }
 
-void get_inode_by_idx(int idx, inode **inod, myfs_context *context){
-    if ((idx < 1) || (idx >= context->sb->inode_count)){
-        *inod = NULL;
-    }else{
-        *inod = ((inode*)context->inode_table)+idx;
-    }
-}
-
-void get_rootdir_inode(inode **inod, myfs_context *context){
-    get_inode_by_idx(1, inod, context);
-}
-
-void get_dentry(int idx, dentry **dent, inode *inod, myfs_context* context){
-    get_dentry_by_idx(context, inod, idx, dent);
-}
-
 // Private function to recursively travel down a path
-int travel_path(const char *path, inode *parent, inode **inod, myfs_context *context){
+int travel_path(myfs_context *context, const char *path, inode *parent, inode **inod){
     if (path[0] == 0){
         // We've reached the end of the path succesfully
         *inod = parent;
@@ -73,25 +58,25 @@ int travel_path(const char *path, inode *parent, inode **inod, myfs_context *con
             return 1;
         }
 
-        get_dentry(i, &dent, parent, context);
+        get_dentry(context, parent, i, &dent);
         while (dent != NULL){
             if (strcmp(dent->name, dentry_search) == 0){
                 break;
             }
             i++;
-            get_dentry(i, &dent, parent, context);
+            get_dentry(context, parent, i, &dent);
         }
 
         if (dent != NULL){
             // Get inode associated with dentry. It will be the parent in next recursion
-            get_inode_by_idx(dent->inode_idx, &parent, context);
+            get_inode_by_idx(context, dent->inode_idx, &parent);
             if (parent == NULL){
                 // Dentry exists but has invalid inode_idx. Should not happen
                 return 1;
             }else{
                 const char *new_path = path+strlen(dentry_search);
                 skip_slashes(&new_path);
-                if (travel_path(new_path, parent, inod, context)){
+                if (travel_path(context, new_path, parent, inod)){
                     // Search eventually fails, propagate 1 return value;
                     return 1;
                 }else{
@@ -106,15 +91,19 @@ int travel_path(const char *path, inode *parent, inode **inod, myfs_context *con
     }
 }
 
-void get_inode_by_path(const char *path, inode **inod, myfs_context *context){
+void get_inode_by_path(myfs_context *context, const char *path, inode **inod){
     inode *rootdir;
-    get_rootdir_inode(&rootdir, context);
-    if (travel_path(path+1, rootdir, inod, context)){
+    get_rootdir_inode(context, &rootdir);
+    if (travel_path(context, path+1, rootdir, inod)){
         *inod = NULL;
     };
 }
 
-void create_new_file(const char *path, mode_t mode, uid_t uid, gid_t gid, inode **inod, myfs_context *context){
+void get_dentry(myfs_context *context, inode *inod, int idx, dentry **dent){
+    get_dentry_by_idx(context, inod, idx, dent);
+}
+
+void create_new_file(myfs_context *context, const char *path, mode_t mode, uid_t uid, gid_t gid, inode **inod){
     // Check valid filename
     char filename[MAX_DENTRY_NAME_LENGTH];
     if (get_filename(filename, path, MAX_DENTRY_NAME_LENGTH)){
@@ -126,7 +115,7 @@ void create_new_file(const char *path, mode_t mode, uid_t uid, gid_t gid, inode 
     char *parentdir_path = strdup(path);
     remove_filename(parentdir_path);
     inode *parentdir;
-    get_inode_by_path(parentdir_path, &parentdir, context);
+    get_inode_by_path(context, parentdir_path, &parentdir);
     if ((parentdir == NULL) || (!(parentdir->inode_mode & S_IFDIR))){
         *inod = NULL;
         return;
@@ -140,10 +129,14 @@ void create_new_file(const char *path, mode_t mode, uid_t uid, gid_t gid, inode 
         return;
     }
 
-    // Set metadata for new file inode
-    uint32_t new_inode_idx = context->sb->free_inode_idx;
-    *inod = (inode*)(context->inode_table) + new_inode_idx;
+    // Get free inode pointer
+    uint32_t free_inode_idx = context->sb->free_inode_idx;
+    get_free_inode(context, inod);
+    if (*inod == NULL){
+        return;
+    }
 
+    // Set inode metadata
     (*inod)->inode_mode = mode;
     (*inod)->inode_uid = uid;
     (*inod)->inode_gid = gid;
@@ -156,10 +149,7 @@ void create_new_file(const char *path, mode_t mode, uid_t uid, gid_t gid, inode 
     (*inod)->file_size = 0;
     (*inod)->allocated_blocks = 0;
 
-    // Add new dentry to parent dir
+    // Set dentry data
     strcpy(new_dentry->name, filename);
-    new_dentry->inode_idx = new_inode_idx;
-
-    // Update inode bitmap
-    update_inode_bitmap_use(new_inode_idx, context);
+    new_dentry->inode_idx = free_inode_idx;
 }

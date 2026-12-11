@@ -1,6 +1,6 @@
 #include "bitmap_utils.h"
 
-void update_inode_bitmap_use(uint32_t idx, myfs_context *context){
+void update_inode_bitmap_use(myfs_context *context, uint32_t idx){
     // Update the bit in position idx to 1
     uint8_t *bitmap = context->inode_bitmap;
     uint8_t *bitmap_byte = bitmap + (idx/8);
@@ -23,9 +23,11 @@ void update_inode_bitmap_use(uint32_t idx, myfs_context *context){
         i++;
         j=0;
     }
+
+    context->sb->free_inode_count--;
 }
 
-void update_inode_bitmap_delete(uint32_t idx, myfs_context *context){
+void update_inode_bitmap_delete(myfs_context *context, uint32_t idx){
     // Update the bit in position idx to 0
     uint8_t *bitmap = context->inode_bitmap;
     uint8_t *bitmap_byte = bitmap + (idx/8);
@@ -35,9 +37,11 @@ void update_inode_bitmap_delete(uint32_t idx, myfs_context *context){
     if (idx < context->sb->free_inode_idx){
         context->sb->free_inode_idx = idx;
     }
+
+    context->sb->free_inode_count++;
 }
 
-void update_datablock_bitmap_use(uint32_t idx, myfs_context *context){
+void update_datablock_bitmap_use(myfs_context *context, uint32_t idx){
     // Update the bit in position idx to 1
     uint8_t *bitmap = context->datablock_bitmap;
     uint8_t *bitmap_byte = bitmap + (idx/8);
@@ -60,9 +64,11 @@ void update_datablock_bitmap_use(uint32_t idx, myfs_context *context){
         i++;
         j=0;
     }
+
+    context->sb->free_datablock_idx--;
 }
 
-void update_datablock_bitmap_delete(uint32_t idx, myfs_context *context){
+void update_datablock_bitmap_delete(myfs_context *context, uint32_t idx){
     // Update the bit in position idx to 0
     uint8_t *bitmap = context->datablock_bitmap;
     uint8_t *bitmap_byte = bitmap + (idx/8);
@@ -72,4 +78,6 @@ void update_datablock_bitmap_delete(uint32_t idx, myfs_context *context){
     if (idx < context->sb->free_datablock_idx){
         context->sb->free_datablock_idx = idx;
     }
+
+    context->sb->free_datablock_count++;
 }
