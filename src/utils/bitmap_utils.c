@@ -65,7 +65,7 @@ void update_datablock_bitmap_use(myfs_context *context, uint32_t idx){
         j=0;
     }
 
-    context->sb->free_datablock_idx--;
+    context->sb->free_datablock_count--;
 }
 
 void update_datablock_bitmap_delete(myfs_context *context, uint32_t idx){

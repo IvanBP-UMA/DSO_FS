@@ -47,7 +47,7 @@ int get_filename(char *dst, const char *path, int max_length){
 }
 
 void skip_slashes(const char **path){
-    while (**path == '/' || **path != 0){
+    while (**path == '/'){
         (*path)++;
     }
 }

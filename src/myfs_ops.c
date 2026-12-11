@@ -123,7 +123,23 @@ int myfs_create(const char *path, mode_t mode, struct fuse_file_info *fi){
 }
 
 int myfs_mkdir(const char *path, mode_t mode){
-    return -ENOENT;
+    struct fuse_context *fuse_cont = fuse_get_context();
+    myfs_context *context = fuse_cont->private_data;
+
+    inode *inod;
+
+    get_inode_by_path(context, path, &inod);
+    if (inod == NULL){ // Dir does not exist, we have to create it
+        create_new_directory(context, path, mode, fuse_cont->uid, fuse_cont->gid, &inod);
+        if (inod == NULL){
+            // Directory creation failed at some point
+            return -ENOMEM;
+        }
+    }else{ // Directory already exists, can't create
+        return -EEXIST;
+    }
+
+    return 0;
 }
 
 int myfs_rmdir(const char *path){

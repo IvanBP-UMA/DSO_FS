@@ -26,8 +26,8 @@ typedef struct {
 int myfs_context_init(myfs_context *context, const char *backing_file);
 
 // Get inode by its file path
-// If found *inod points to inode, else, it points to NULL
-void get_inode_by_path(myfs_context *context, const char *path, inode **inod);
+// If found returns inode index and *inod points to inode, else, return 0 and *inod points to NULL
+uint32_t get_inode_by_path(myfs_context *context, const char *path, inode **inod);
 
 // Get dentry number idx associated to inode inod
 // If inod is not directory or there is no dentry number idx, *dent points to NULL
@@ -36,5 +36,9 @@ void get_dentry(myfs_context *context, inode *inod, int idx, dentry **dent);
 // Create new file and point *inod to associated inode
 // If file cannot be created *inod points to NULL
 void create_new_file(myfs_context *context, const char *path, mode_t mode, uid_t uid, gid_t gid, inode **inod);
+
+// Create new directory and point *inod to associated inode
+// If directory cannot be created *inod points to NULL
+void create_new_directory(myfs_context *context, const char *path, mode_t mode, uid_t uid, gid_t gid, inode **inod);
 
 #endif
