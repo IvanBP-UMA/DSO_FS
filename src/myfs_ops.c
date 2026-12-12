@@ -6,6 +6,8 @@
 #include <errno.h>
 
 #include "disk_access.h"
+#include "utils/datablock_utils.h"
+#include "utils/inode_utils.h"
 
 int myfs_getattr(const char *path, struct stat *stbuf){
     myfs_context *context = (myfs_context*)fuse_get_context()->private_data;
@@ -49,7 +51,8 @@ int myfs_readdir(const char *path, void *buf, fuse_fill_dir_t filler, off_t offs
 int myfs_open(const char *path, struct fuse_file_info *fi){
     myfs_context *context = (myfs_context*)fuse_get_context()->private_data;
     inode *inod;
-    if (!get_inode_by_path(context, path, &inod)) return -ENOENT;
+    uint32_t inode_idx = get_inode_by_path(context, path, &inod);
+    if (inode_idx == 0) return -ENOENT;
     if(!S_ISREG(inod->inode_mode)) return -EISDIR;
 
     int mode = fi->flags & O_ACCMODE;
@@ -61,6 +64,7 @@ int myfs_open(const char *path, struct fuse_file_info *fi){
                             break;
             case O_RDWR:    if(!(inod->inode_mode & S_IWUSR) || !(inod->inode_mode & S_IRUSR)) return -EACCES;
                             break;
+            default:    return -EINVAL;
         }
     }else if(fuse_get_context()->gid == inod->inode_gid){
         switch(mode){
@@ -70,6 +74,7 @@ int myfs_open(const char *path, struct fuse_file_info *fi){
                             break;
             case O_RDWR:    if(!(inod->inode_mode & S_IWGRP) || !(inod->inode_mode & S_IRGRP)) return -EACCES;
                             break;
+            default:    return -EINVAL;
         }
     }else{
         switch(mode){
@@ -82,11 +87,44 @@ int myfs_open(const char *path, struct fuse_file_info *fi){
             default:    return -EINVAL;
         }
     }
+    fi->fh = inode_idx;
     return 0;
 }
 
 int myfs_read(const char *path, char *buf, size_t size, off_t offset, struct fuse_file_info *fi){
-    return -ENOENT;
+    myfs_context *context = (myfs_context*)fuse_get_context()->private_data;
+    inode *inod = NULL;
+    get_inode_by_idx(context, fi->fh, &inod);
+    if(inod == NULL) return -ENOENT;
+    if(!S_ISREG(inod->inode_mode)) return -EISDIR;
+    if(offset< 0) return -EINVAL;
+    if(offset>=inod->file_size) return 0;
+    if(size>(inod->file_size - offset)) size = inod->file_size - offset;
+    uint16_t block_size = context->sb->datablock_size;
+    uint32_t block_index = offset / block_size;
+    uint32_t block_offset = offset % block_size;
+    uint8_t *datablock;
+    size_t bytes_read = 0;
+    size_t bytes_to_read = size;
+    size_t bytes_available;
+    while(bytes_read < size){
+        if(block_index >= inod->allocated_blocks || block_index >= DIRECT_POINTERS) return -ENOENT;
+        get_datablock_by_idx(context, inod->direct_pointer[block_index], &datablock);
+        if(datablock == NULL) return -ENOENT;
+        bytes_available = block_size - block_offset;
+        if(bytes_to_read > bytes_available){
+            memcpy(buf + bytes_read, datablock + block_offset, bytes_available);
+            bytes_to_read -= bytes_available;
+            bytes_read += bytes_available;
+        }else{
+            memcpy(buf + bytes_read, datablock + block_offset, bytes_to_read);
+            bytes_read += bytes_to_read;
+            bytes_to_read = 0;
+        }
+        block_index++;
+        block_offset = 0;
+    }
+    return bytes_read;
 }
 
 int myfs_write(const char *path, const char *buf, size_t size, off_t offset, struct fuse_file_info *fi){
