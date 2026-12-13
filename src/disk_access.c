@@ -238,8 +238,35 @@ uint32_t create_new_file(myfs_context *context, const char *path, mode_t mode, u
     return free_inode_idx;
 }
 
-uint8_t remove_file(myfs_context *context, const char *path, inode *inod, uint32_t inod_idx){
-    return 0;
+void remove_file(myfs_context *context, const char *path, inode *inod, uint32_t inod_idx){
+    // Get filename
+    char filename[MAX_DENTRY_NAME_LENGTH];
+    if (get_filename(filename, path, MAX_DENTRY_NAME_LENGTH)){
+        // Should never happen since filename length was checked on creation
+        return;
+    }
+
+    // Free file datablocks
+    for (int i = 0; i<inod->allocated_blocks; i++){
+        free_datablock(context, inod->direct_pointer[i]);
+        inod->direct_pointer[i] = 0;
+    }
+
+    // Free inode
+    free_inode(context, inod, inod_idx);
+
+    // Get parentdir inode
+    char *parentdir_path = strdup(path);
+    remove_filename(parentdir_path);
+    inode* parentdir;
+    get_inode_by_path(context, parentdir_path, &parentdir);
+    if (parentdir == NULL){
+        // Should never happen since path correspond with existing file, parentdir must exist
+        return;
+    }
+
+    // Delete dentry from parent directory
+    delete_dentry(context, parentdir, filename);
 }
 
 void create_new_directory(myfs_context *context, const char *path, mode_t mode, uid_t uid, gid_t gid, inode **inod){

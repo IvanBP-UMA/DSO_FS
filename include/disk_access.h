@@ -46,8 +46,7 @@ int write_file(myfs_context *context, inode *inod, size_t size, off_t offset, co
 uint32_t create_new_file(myfs_context *context, const char *path, mode_t mode, uid_t uid, gid_t gid, inode **inod);
 
 // Delete file at path path
-// If succesful return 0
-uint8_t remove_file(myfs_context *context, const char *path, inode *inod, uint32_t inod_idx);
+void remove_file(myfs_context *context, const char *path, inode *inod, uint32_t inod_idx);
 
 // Create new directory and point *inod to associated inode
 // If directory cannot be created *inod points to NULL

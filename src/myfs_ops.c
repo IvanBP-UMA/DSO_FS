@@ -135,7 +135,20 @@ int myfs_create(const char *path, mode_t mode, struct fuse_file_info *fi){
 }
 
 int myfs_rm(const char *path){
-    return -ENOENT;
+    myfs_context *context = (myfs_context*)fuse_get_context()->private_data;
+    inode *inod;
+
+    uint32_t inode_idx = get_inode_by_path(context, path, &inod);
+    if (inod == NULL){ // File doesn't exist, can't delete it
+        return -ENOENT;
+    }
+    if (!S_ISREG(inod->inode_mode)){ // Path correspond to dir, not to regular file
+        return -EISDIR;
+    }
+
+    remove_file(context, path, inod, inode_idx);
+
+    return 0;
 }
 
 int myfs_mkdir(const char *path, mode_t mode){

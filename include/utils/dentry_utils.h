@@ -11,4 +11,8 @@ void get_dentry_by_idx(myfs_context* context, inode *dir, int idx, dentry **dent
 // If dir is not a directory or there are no empty dentries for the directory, *dent points to NULL
 void get_free_dentry(myfs_context *context, inode *dir, dentry **dent);
 
+// Delete dentry with name dentry_name for directory dir
+// If directory dir doesn't have a dentry called dentry_name, it does nothing
+void delete_dentry(myfs_context *context, inode *dir, const char *dentry_name);
+
 #endif
