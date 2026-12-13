@@ -102,31 +102,8 @@ int myfs_read(const char *path, char *buf, size_t size, off_t offset, struct fus
     if(size>(inod->file_size - offset)) size = inod->file_size - offset;
 
     // A partir de aqui, encapsular en la funcion read_file
-    uint16_t block_size = context->sb->datablock_size;
-    uint32_t block_index = offset / block_size;
-    uint32_t block_offset = offset % block_size;
-    uint8_t *datablock;
-    size_t bytes_read = 0;
-    size_t bytes_to_read = size;
-    size_t bytes_available;
-    while(bytes_read < size){
-        if(block_index >= inod->allocated_blocks || block_index >= DIRECT_POINTERS) return -ENOENT;
-        get_datablock_by_idx(context, inod->direct_pointer[block_index], &datablock);
-        if(datablock == NULL) return -ENOENT;
-        bytes_available = block_size - block_offset;
-        if(bytes_to_read > bytes_available){
-            memcpy(buf + bytes_read, datablock + block_offset, bytes_available);
-            bytes_to_read -= bytes_available;
-            bytes_read += bytes_available;
-        }else{
-            memcpy(buf + bytes_read, datablock + block_offset, bytes_to_read);
-            bytes_read += bytes_to_read;
-            bytes_to_read = 0;
-        }
-        block_index++;
-        block_offset = 0;
-    }
-    return bytes_read;
+    
+    return read_file(context, inod, size, offset, buf);
 }
 
 int myfs_write(const char *path, const char *buf, size_t size, off_t offset, struct fuse_file_info *fi){
@@ -137,48 +114,7 @@ int myfs_write(const char *path, const char *buf, size_t size, off_t offset, str
     if(!S_ISREG(inod->inode_mode)) return -EISDIR;
     if(offset< 0) return -EINVAL;
     if(size == 0) return 0;
-
-    // A partir de aquí encapsular en la funcion write_file
-    uint16_t block_size = context->sb->datablock_size;
-    size_t max_file_size = block_size * DIRECT_POINTERS;
-    if(offset > max_file_size) return -EFBIG;
-    if(size >max_file_size - offset) return -EFBIG;
-    uint32_t block_index = offset / block_size;
-    uint32_t block_offset = offset % block_size;
-    uint32_t required_blocks = (size + offset) / block_size;
-    if((size+offset) % block_size > 0){
-        required_blocks++;
-    }
-    uint8_t *datablock;
-    while(inod->allocated_blocks < required_blocks){
-        get_free_datablock(context, inod, &datablock);
-        if(datablock == NULL) return -ENOSPC;
-        memset(datablock, 0, block_size);
-    }
-    size_t bytes_written = 0;
-    size_t bytes_to_write = size;
-    size_t bytes_available;
-    while(bytes_written < size){
-        if(block_index >= inod->allocated_blocks || block_index >= DIRECT_POINTERS) return -ENOENT;
-        get_datablock_by_idx(context, inod->direct_pointer[block_index], &datablock);
-        if(datablock == NULL) return -ENOENT;
-        bytes_available = block_size - block_offset;
-        if(bytes_to_write > bytes_available){
-            memcpy(datablock + block_offset, buf + bytes_written, bytes_available);
-            bytes_to_write -= bytes_available;
-            bytes_written += bytes_available;
-        }else{
-            memcpy(datablock + block_offset, buf + bytes_written, bytes_to_write);
-            bytes_written += bytes_to_write;
-            bytes_to_write = 0;
-        }
-        block_index++;
-        block_offset = 0;
-    }
-    if(offset + bytes_written > inod->file_size){
-        inod->file_size = offset + bytes_written;
-    }
-    return bytes_written;
+    return write_file(context, inod, size, offset, buf);
 }
 
 int myfs_create(const char *path, mode_t mode, struct fuse_file_info *fi){
