@@ -238,6 +238,50 @@ uint32_t create_new_file(myfs_context *context, const char *path, mode_t mode, u
     return free_inode_idx;
 }
 
+int truncate_file(myfs_context *context, inode *inod, off_t offset){
+    uint16_t block_size = context->sb->datablock_size;
+    size_t max_file_size = block_size * DIRECT_POINTERS;
+    if(offset< 0) return -EINVAL;
+    if(offset == inod->file_size) return 0;
+    if(offset > max_file_size) return -EFBIG;
+    uint32_t required_blocks = offset / block_size;
+    if(offset % block_size > 0){
+        required_blocks++;
+    }
+    if(required_blocks > inod->allocated_blocks){
+        uint32_t additional_blocks = required_blocks -  inod->allocated_blocks;
+        if(additional_blocks > context->sb->free_datablock_count) return -ENOSPC;
+    }
+    while(inod->allocated_blocks > required_blocks){
+        uint32_t last_block = inod->allocated_blocks-1;
+        uint32_t disk_block = inod->direct_pointer[last_block];
+        free_datablock(context, disk_block);
+        inod->direct_pointer[last_block] = 0;
+        inod->allocated_blocks--;
+    }
+    uint8_t *datablock;
+    while(inod->allocated_blocks < required_blocks){
+        get_free_datablock(context, inod, &datablock);
+        if(datablock == NULL) return -ENOSPC;
+        memset(datablock, 0, block_size);
+    }
+    off_t clean_offset;
+    if(offset < inod->file_size){
+        clean_offset = offset;
+    }else{
+        clean_offset = inod->file_size;
+    }
+    if(clean_offset % block_size != 0){
+        uint32_t block_index = clean_offset / block_size;
+        uint32_t block_offset = clean_offset % block_size;
+        get_datablock_by_idx(context, inod->direct_pointer[block_index], &datablock);
+        if(datablock == NULL) return -ENOENT;
+        memset(datablock + block_offset, 0, block_size - block_offset);
+    }
+    inod->file_size = offset;
+    return 0;
+}
+
 void remove_file(myfs_context *context, const char *path, inode *inod, uint32_t inod_idx){
     // Get filename
     char filename[MAX_DENTRY_NAME_LENGTH];
