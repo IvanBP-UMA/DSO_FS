@@ -7,6 +7,7 @@
 #include <unistd.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
+#include <errno.h>
 
 #include "utils/path_utils.h"
 #include "utils/bitmap_utils.h"
@@ -111,11 +112,79 @@ void get_dentry(myfs_context *context, inode *inod, int idx, dentry **dent){
 }
 
 uint32_t read_file(myfs_context *context, inode *inod, size_t size, off_t offset, char *buf){
-    return 0;
+    if(offset< 0) return -EINVAL;
+    if(offset>=inod->file_size) return 0;
+    if(size>(inod->file_size - offset)) size = inod->file_size - offset;
+    uint16_t block_size = context->sb->datablock_size;
+    uint32_t block_index = offset / block_size;
+    uint32_t block_offset = offset % block_size;
+    uint8_t *datablock;
+    size_t bytes_read = 0;
+    size_t bytes_to_read = size;
+    size_t bytes_available;
+    while(bytes_read < size){
+        if(block_index >= inod->allocated_blocks || block_index >= DIRECT_POINTERS) return -ENOENT;
+        get_datablock_by_idx(context, inod->direct_pointer[block_index], &datablock);
+        if(datablock == NULL) return -ENOENT;
+        bytes_available = block_size - block_offset;
+        if(bytes_to_read > bytes_available){
+            memcpy(buf + bytes_read, datablock + block_offset, bytes_available);
+            bytes_to_read -= bytes_available;
+            bytes_read += bytes_available;
+        }else{
+            memcpy(buf + bytes_read, datablock + block_offset, bytes_to_read);
+            bytes_read += bytes_to_read;
+            bytes_to_read = 0;
+        }
+        block_index++;
+        block_offset = 0;
+    }
+    return bytes_read;
 }
 
 uint32_t write_file(myfs_context *context, inode *inod, size_t size, off_t offset, char *buf){
-    return 0;
+    uint16_t block_size = context->sb->datablock_size;
+    size_t max_file_size = block_size * DIRECT_POINTERS;
+    if(offset< 0) return -EINVAL;
+    if(size == 0) return 0;
+    if(offset > max_file_size) return -EFBIG;
+    if(size >max_file_size - offset) return -EFBIG;
+    uint32_t block_index = offset / block_size;
+    uint32_t block_offset = offset % block_size;
+    uint32_t required_blocks = (size + offset) / block_size;
+    if((size+offset) % block_size > 0){
+        required_blocks++;
+    }
+    uint8_t *datablock;
+    while(inod->allocated_blocks < required_blocks){
+        get_free_datablock(context, inod, &datablock);
+        if(datablock == NULL) return -ENOSPC;
+        memset(datablock, 0, block_size);
+    }
+    size_t bytes_written = 0;
+    size_t bytes_to_write = size;
+    size_t bytes_available;
+    while(bytes_written < size){
+        if(block_index >= inod->allocated_blocks || block_index >= DIRECT_POINTERS) return -ENOENT;
+        get_datablock_by_idx(context, inod->direct_pointer[block_index], &datablock);
+        if(datablock == NULL) return -ENOENT;
+        bytes_available = block_size - block_offset;
+        if(bytes_to_write > bytes_available){
+            memcpy(datablock + block_offset, buf + bytes_written, bytes_available);
+            bytes_to_write -= bytes_available;
+            bytes_written += bytes_available;
+        }else{
+            memcpy(datablock + block_offset, buf + bytes_written, bytes_to_write);
+            bytes_written += bytes_to_write;
+            bytes_to_write = 0;
+        }
+        block_index++;
+        block_offset = 0;
+    }
+    if(offset + bytes_written > inod->file_size){
+        inod->file_size = offset + bytes_written;
+    }
+    return bytes_written;
 }
 
 uint32_t create_new_file(myfs_context *context, const char *path, mode_t mode, uid_t uid, gid_t gid, inode **inod){
