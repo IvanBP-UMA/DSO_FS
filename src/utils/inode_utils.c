@@ -15,13 +15,30 @@ void get_rootdir_inode(myfs_context *context, inode **inod){
 }
 
 uint32_t get_free_inode(myfs_context *context, inode **inod){
-    if (!(context->sb->free_inode_count)){
+    if ((!(context->sb->free_inode_count)) || (!(context->sb->free_inode_idx))){
+        // No free inodes left
         *inod = NULL;
         return 0;
     }else{
+        // Set *inod
         uint32_t free_inode_idx = context->sb->free_inode_idx;
         *inod = context->inode_table + free_inode_idx;
+
+        // Update bitmap and superblock
         update_inode_bitmap_use(context, free_inode_idx);
+        context->sb->free_inode_count--;
+
         return free_inode_idx;
     }
+}
+
+void free_inode(myfs_context *context, inode *inod, uint32_t idx){
+    // Update bitmap and superblock
+    update_inode_bitmap_delete(context, idx);
+    context->sb->free_inode_count++;
+
+    // Make deleted inode seem empty
+    inod->inode_mode = 0;
+    inod->allocated_blocks = 0;
+    inod->file_size = 0;
 }

@@ -26,8 +26,6 @@ void update_inode_bitmap_use(myfs_context *context, uint32_t idx){
     if (!found){
         context->sb->free_inode_idx = 0;
     }
-
-    context->sb->free_inode_count--;
 }
 
 void update_inode_bitmap_delete(myfs_context *context, uint32_t idx){
@@ -40,8 +38,6 @@ void update_inode_bitmap_delete(myfs_context *context, uint32_t idx){
     if (idx < context->sb->free_inode_idx){
         context->sb->free_inode_idx = idx;
     }
-
-    context->sb->free_inode_count++;
 }
 
 void update_datablock_bitmap_use(myfs_context *context, uint32_t idx){
@@ -70,8 +66,6 @@ void update_datablock_bitmap_use(myfs_context *context, uint32_t idx){
     if (!found){
         context->sb->free_datablock_idx = 0;
     }
-
-    context->sb->free_datablock_count--;
 }
 
 void update_datablock_bitmap_delete(myfs_context *context, uint32_t idx){
@@ -84,6 +78,4 @@ void update_datablock_bitmap_delete(myfs_context *context, uint32_t idx){
     if (idx < context->sb->free_datablock_idx){
         context->sb->free_datablock_idx = idx;
     }
-
-    context->sb->free_datablock_count++;
 }

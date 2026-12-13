@@ -15,4 +15,8 @@ void get_rootdir_inode(myfs_context *context, inode **inod);
 // Return free inode index, unless there are no free inodes left, then it returns 0 and *inod points to NULL
 uint32_t get_free_inode(myfs_context *context, inode **inod);
 
+// Mark inode inod at index idx as free
+// Inode inod is modified so that it seems empty
+void free_inode(myfs_context *context, inode *inod, uint32_t idx);
+
 #endif
