@@ -10,8 +10,15 @@ int myfs_open(const char *path, struct fuse_file_info *fi);
 int myfs_read(const char *path, char *buf, size_t size, off_t offset, struct fuse_file_info *fi);
 int myfs_write(const char *path, const char *buf, size_t size, off_t offset, struct fuse_file_info *fi);
 int myfs_create(const char *path, mode_t mode, struct fuse_file_info *fi);
+int myfs_rm(const char *path);
 int myfs_mkdir(const char *path, mode_t mode);
 int myfs_rmdir(const char *path);
+int myfs_rename(const char *oldpath , const char *newpath);
+int myfs_chmod(const char *path, mode_t mode);
+int myfs_chown(const char *path, uid_t uid, gid_t gid);
+int myfs_truncate(const char *path, off_t offset);
 int myfs_utimens(const char *path, const struct timespec tv[2]);
+int myfs_symlink(const char *target, const char *linkpath);
+int myfs_hardlink(const char *oldpath, const char *newpath);
 
 #endif

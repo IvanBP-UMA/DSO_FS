@@ -69,6 +69,7 @@ $(MKFS_OBJ): $(MKFS_SRC) | $(OBJ_DIR)
 
 # Create fs backing file
 mkfs: $(MKFS_TARGET)
+	-rm $(BACKING_FILE)
 	./$(MKFS_TARGET) $(LABEL) $(MB) $(DB_SIZE) $(BACKING_FILE)
 
 # Clean main.c compilation results

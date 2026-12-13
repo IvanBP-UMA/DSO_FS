@@ -11,9 +11,16 @@ static struct fuse_operations myfs_ops = {
     .read = myfs_read,
     .write = myfs_write,
     .create = myfs_create,
+    .unlink = myfs_rm,
     .mkdir = myfs_mkdir,
     .rmdir = myfs_rmdir,
-    .utimens = myfs_utimens
+    .rename = myfs_rename,
+    .chmod = myfs_chmod,
+    .chown = myfs_chown,
+    .truncate = myfs_truncate,
+    .utimens = myfs_utimens,
+    .symlink = myfs_symlink,
+    .link = myfs_hardlink
 };
 
 int main(int argc, char **argv){

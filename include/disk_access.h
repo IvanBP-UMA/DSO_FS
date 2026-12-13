@@ -33,9 +33,17 @@ uint32_t get_inode_by_path(myfs_context *context, const char *path, inode **inod
 // If inod is not directory or there is no dentry number idx, *dent points to NULL
 void get_dentry(myfs_context *context, inode *inod, int idx, dentry **dent);
 
+// Read contents from file associated to inode *inod into buffer buf
+// If successful returns 0, otherwise return error number
+uint32_t read_file(myfs_context *context, inode *inod, size_t size, off_t offset, char *buf);
+
+// Write contents from buffer buf into file associated to inode *inod
+// If successful return 0, otherwise return error number
+uint32_t write_file(myfs_context *context, inode *inod, size_t size, off_t offset, char *buf);
+
 // Create new file and point *inod to associated inode
-// If file cannot be created *inod points to NULL
-void create_new_file(myfs_context *context, const char *path, mode_t mode, uid_t uid, gid_t gid, inode **inod);
+// If successful, returns new file inode_idx, otherwise returns 0 and *inod points to NULL
+uint32_t create_new_file(myfs_context *context, const char *path, mode_t mode, uid_t uid, gid_t gid, inode **inod);
 
 // Create new directory and point *inod to associated inode
 // If directory cannot be created *inod points to NULL

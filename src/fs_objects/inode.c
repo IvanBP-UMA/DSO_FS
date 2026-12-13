@@ -4,7 +4,7 @@
 
 void debug_print_inode(inode *inod){
     if (inod == NULL){
-        printf("NULL inode pointer");
+        printf("NULL inode pointer\n");
     }else{
         printf("\
             inode_mode: %d\n\
@@ -20,8 +20,9 @@ void debug_print_inode(inode *inod){
             inod->file_size,
             inod->allocated_blocks
         );
-    }
-    for (int i = 0; i<inod->allocated_blocks; i++){
-        printf("Direct pointer[0] = %d\n", inod->direct_pointer[i]);
+        
+        for (int i = 0; i<inod->allocated_blocks; i++){
+            printf("Direct pointer[%d] = %d\n", i, inod->direct_pointer[i]);
+        }
     }
 }

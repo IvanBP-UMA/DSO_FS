@@ -110,12 +110,20 @@ void get_dentry(myfs_context *context, inode *inod, int idx, dentry **dent){
     get_dentry_by_idx(context, inod, idx, dent);
 }
 
-void create_new_file(myfs_context *context, const char *path, mode_t mode, uid_t uid, gid_t gid, inode **inod){
+uint32_t read_file(myfs_context *context, inode *inod, size_t size, off_t offset, char *buf){
+    return 0;
+}
+
+uint32_t write_file(myfs_context *context, inode *inod, size_t size, off_t offset, char *buf){
+    return 0;
+}
+
+uint32_t create_new_file(myfs_context *context, const char *path, mode_t mode, uid_t uid, gid_t gid, inode **inod){
     // Check valid filename
     char filename[MAX_DENTRY_NAME_LENGTH];
     if (get_filename(filename, path, MAX_DENTRY_NAME_LENGTH)){
         *inod = NULL;
-        return;
+        return 0;
     }
 
     // Check existence of parentdir
@@ -125,7 +133,7 @@ void create_new_file(myfs_context *context, const char *path, mode_t mode, uid_t
     get_inode_by_path(context, parentdir_path, &parentdir);
     if ((parentdir == NULL) || (!(parentdir->inode_mode & S_IFDIR))){
         *inod = NULL;
-        return;
+        return 0;
     }
 
     // Get empty dentry pointer to add new file to parent dir
@@ -133,13 +141,13 @@ void create_new_file(myfs_context *context, const char *path, mode_t mode, uid_t
     get_free_dentry(context, parentdir, &new_dentry);
     if (new_dentry == NULL){
         *inod = NULL;
-        return;
+        return 0;
     }
 
     // Get free inode pointer for new file
     uint32_t free_inode_idx = get_free_inode(context, inod);
     if (*inod == NULL){
-        return;
+        return 0;
     }
 
     // Set inode metadata
@@ -158,6 +166,7 @@ void create_new_file(myfs_context *context, const char *path, mode_t mode, uid_t
     // Set dentry data
     strcpy(new_dentry->name, filename);
     new_dentry->inode_idx = free_inode_idx;
+    return free_inode_idx;
 }
 
 void create_new_directory(myfs_context *context, const char *path, mode_t mode, uid_t uid, gid_t gid, inode **inod){

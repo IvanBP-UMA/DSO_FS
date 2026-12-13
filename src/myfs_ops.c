@@ -100,6 +100,8 @@ int myfs_read(const char *path, char *buf, size_t size, off_t offset, struct fus
     if(offset< 0) return -EINVAL;
     if(offset>=inod->file_size) return 0;
     if(size>(inod->file_size - offset)) size = inod->file_size - offset;
+
+    // A partir de aqui, encapsular en la funcion read_file
     uint16_t block_size = context->sb->datablock_size;
     uint32_t block_index = offset / block_size;
     uint32_t block_offset = offset % block_size;
@@ -135,6 +137,8 @@ int myfs_write(const char *path, const char *buf, size_t size, off_t offset, str
     if(!S_ISREG(inod->inode_mode)) return -EISDIR;
     if(offset< 0) return -EINVAL;
     if(size == 0) return 0;
+
+    // A partir de aquí encapsular en la funcion write_file
     uint16_t block_size = context->sb->datablock_size;
     size_t max_file_size = block_size * DIRECT_POINTERS;
     if(offset > max_file_size) return -EFBIG;
@@ -183,9 +187,9 @@ int myfs_create(const char *path, mode_t mode, struct fuse_file_info *fi){
     
     inode *inod;
 
-    get_inode_by_path(context, path, &inod);
+    uint32_t inode_idx = get_inode_by_path(context, path, &inod);
     if (inod == NULL){ // File doesnt exist, we have to create it
-        create_new_file(context, path, mode, fuse_cont->uid, fuse_cont->gid, &inod);
+        inode_idx = create_new_file(context, path, mode, fuse_cont->uid, fuse_cont->gid, &inod);
         if (inod == NULL){
             // File creation failed at some point
             return -ENOMEM;
@@ -194,7 +198,12 @@ int myfs_create(const char *path, mode_t mode, struct fuse_file_info *fi){
         return -EEXIST;
     }
     
+    fi->fh = inode_idx;
     return 0;
+}
+
+int myfs_rm(const char *path){
+    return -ENOENT;
 }
 
 int myfs_mkdir(const char *path, mode_t mode){
@@ -221,6 +230,22 @@ int myfs_rmdir(const char *path){
     return -ENOENT;
 }
 
+int myfs_rename(const char *oldpath , const char *newpath){
+    return -ENOENT;
+}
+
+int myfs_chmod(const char *path, mode_t mode){
+    return -ENOENT;
+}
+
+int myfs_chown(const char *path, uid_t uid, gid_t gid){
+    return -ENOENT;
+}
+
+int myfs_truncate(const char *path, off_t offset){
+    return -ENOENT;
+}
+
 int myfs_utimens(const char *path, const struct timespec tv[2]){
     myfs_context *context = (myfs_context*)fuse_get_context()->private_data;
     inode *inod;
@@ -229,4 +254,12 @@ int myfs_utimens(const char *path, const struct timespec tv[2]){
     inod->inode_atime = tv[0];
     inod->inode_mtime = tv[1];
     return 0;
+}
+
+int myfs_symlink(const char *target, const char *linkpath){
+    return -ENOENT;
+}
+
+int myfs_hardlink(const char *oldpath, const char *newpath){
+    return -ENOENT;
 }
