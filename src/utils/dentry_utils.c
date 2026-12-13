@@ -151,4 +151,11 @@ void delete_dentry(myfs_context *context, inode *dir, const char *dentry_name){
 
     // Zero the contents of last dentry
     memset(last_dent, 0, sizeof(dentry));
+
+    // Deallocate block if necessary
+    if (dentry_idx == 0){
+        dir->allocated_blocks--;
+        free_datablock(context, dir->direct_pointer[dir->allocated_blocks]);
+        dir->file_size -= context->sb->datablock_size;
+    }
 }

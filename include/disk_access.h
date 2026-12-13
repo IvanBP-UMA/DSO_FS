@@ -52,4 +52,8 @@ void remove_file(myfs_context *context, const char *path, inode *inod, uint32_t 
 // If directory cannot be created *inod points to NULL
 void create_new_directory(myfs_context *context, const char *path, mode_t mode, uid_t uid, gid_t gid, inode **inod);
 
+// Delete empty directory
+// If successful return 0. If directory is not empty, return -ENOTEMPTY
+int remove_directory(myfs_context *context, const char *path, inode *dir, uint32_t dir_inode_idx);
+
 #endif

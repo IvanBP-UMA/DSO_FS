@@ -13,4 +13,7 @@ void skip_slashes(const char **path);
 // Terminates path string early to remove the filename, leaving just the preceeding path or parent directory
 void remove_filename(char *path);
 
+// Removes the trailing slash of string path, if it exists
+void remove_trailing_slash(char *path);
+
 #endif

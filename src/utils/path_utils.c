@@ -64,3 +64,11 @@ void remove_filename(char *path){
     path++;
     *path = 0;
 }
+
+void remove_trailing_slash(char *path){
+    size_t path_len = strlen(path);
+    path += path_len -1;
+    if (*path == '/'){
+        *path = 0;
+    }
+}

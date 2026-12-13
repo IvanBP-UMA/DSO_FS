@@ -333,3 +333,46 @@ void create_new_directory(myfs_context *context, const char *path, mode_t mode, 
     strcpy(newdir_dentry->name, "..");
 
 }
+
+int remove_directory(myfs_context *context, const char *path, inode *dir, uint32_t dir_inode_idx){
+    char *adjusted_path = strdup(path);
+    remove_trailing_slash(adjusted_path);
+
+    // Get directory name
+    char filename[MAX_DENTRY_NAME_LENGTH];
+    if (get_filename(filename, adjusted_path, MAX_DENTRY_NAME_LENGTH)){
+        // Should never happen since filename length was checked on creation
+        return -1;
+    }
+
+    // Check if directory is empty
+    dentry *dent;
+    get_dentry_by_idx(context, dir, 3, &dent);
+    if (dent != NULL){
+        // There is at least one dentry apart from . and ..
+        return -ENOTEMPTY;
+    }
+
+    // Free directory datablock
+    free_datablock(context, dir->direct_pointer[0]);
+
+    // Free directory inode
+    free_inode(context, dir, dir_inode_idx);
+
+    // Get parentdir inode
+    remove_filename(adjusted_path);
+    inode* parentdir;
+    get_inode_by_path(context, adjusted_path, &parentdir);
+    if (parentdir == NULL){
+        // Should never happen since path correspond with existing directory, parentdir must exist
+        return -1;
+    }
+
+    // Delete dentry from parent directory
+    delete_dentry(context, parentdir, filename);
+
+    // Reduce parent directory link count
+    parentdir->inode_link_count--;
+    
+    return 0;
+}

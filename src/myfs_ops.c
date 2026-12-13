@@ -172,7 +172,22 @@ int myfs_mkdir(const char *path, mode_t mode){
 }
 
 int myfs_rmdir(const char *path){
-    return -ENOENT;
+    myfs_context *context = (myfs_context*)fuse_get_context()->private_data;
+    inode *inod;
+
+    if (strcmp(path, "/") == 0){ // Trying to remove root directory
+        return -EBUSY;
+    }
+
+    uint32_t inode_idx = get_inode_by_path(context, path, &inod);
+    if (inod == NULL){ // Directory doesn't exist, can't delete it
+        return -ENOENT;
+    }
+    if (!S_ISDIR(inod->inode_mode)){ // Path correspond to regular file, not to dir
+        return -ENOTDIR;
+    }
+
+    return remove_directory(context, path, inod, inode_idx);
 }
 
 int myfs_rename(const char *oldpath , const char *newpath){
