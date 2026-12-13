@@ -111,7 +111,7 @@ void get_dentry(myfs_context *context, inode *inod, int idx, dentry **dent){
     get_dentry_by_idx(context, inod, idx, dent);
 }
 
-uint32_t read_file(myfs_context *context, inode *inod, size_t size, off_t offset, char *buf){
+int read_file(myfs_context *context, inode *inod, size_t size, off_t offset, char *buf){
     if(offset< 0) return -EINVAL;
     if(offset>=inod->file_size) return 0;
     if(size>(inod->file_size - offset)) size = inod->file_size - offset;
@@ -142,7 +142,7 @@ uint32_t read_file(myfs_context *context, inode *inod, size_t size, off_t offset
     return bytes_read;
 }
 
-uint32_t write_file(myfs_context *context, inode *inod, size_t size, off_t offset, char *buf){
+int write_file(myfs_context *context, inode *inod, size_t size, off_t offset, const char *buf){
     uint16_t block_size = context->sb->datablock_size;
     size_t max_file_size = block_size * DIRECT_POINTERS;
     if(offset< 0) return -EINVAL;
@@ -236,6 +236,10 @@ uint32_t create_new_file(myfs_context *context, const char *path, mode_t mode, u
     strcpy(new_dentry->name, filename);
     new_dentry->inode_idx = free_inode_idx;
     return free_inode_idx;
+}
+
+uint8_t remove_file(myfs_context *context, const char *path, inode *inod, uint32_t inod_idx){
+    return 0;
 }
 
 void create_new_directory(myfs_context *context, const char *path, mode_t mode, uid_t uid, gid_t gid, inode **inod){

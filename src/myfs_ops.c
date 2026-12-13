@@ -6,7 +6,6 @@
 #include <errno.h>
 
 #include "disk_access.h"
-#include "utils/datablock_utils.h"
 #include "utils/inode_utils.h"
 
 int myfs_getattr(const char *path, struct stat *stbuf){
@@ -100,9 +99,6 @@ int myfs_read(const char *path, char *buf, size_t size, off_t offset, struct fus
     if(offset< 0) return -EINVAL;
     if(offset>=inod->file_size) return 0;
     if(size>(inod->file_size - offset)) size = inod->file_size - offset;
-
-    // A partir de aqui, encapsular en la funcion read_file
-    
     return read_file(context, inod, size, offset, buf);
 }
 
