@@ -5,7 +5,11 @@
 
 // Points *dent to dentry number idx of inode dir
 // If dir is not a directory or dentry number idx has not been assigned, *dent points to NULL
-void get_dentry_by_idx(myfs_context* context, inode *dir, int idx, dentry **dent);
+void get_dentry_by_idx(myfs_context *context, inode *dir, int idx, dentry **dent);
+
+// Points *dent to dentry with name dentry_name 
+// If dir is not a directory or there is no dentry with name dentry_name, *dent points to NULL
+void get_dentry_by_name(myfs_context *context, inode *dir, const char *dentry_name, dentry **dent);
 
 // Points *dent to first empty dentry for inode dir
 // If dir is not a directory or there are no empty dentries for the directory, *dent points to NULL

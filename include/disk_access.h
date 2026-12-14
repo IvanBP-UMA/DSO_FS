@@ -60,4 +60,8 @@ void create_new_directory(myfs_context *context, const char *path, mode_t mode, 
 // If successful return 0. If directory is not empty, return -ENOTEMPTY
 int remove_directory(myfs_context *context, const char *path, inode *dir, uint32_t dir_inode_idx);
 
+// Move file or directory from oldpath to newpath
+// If succesful return 0, otherwise return error
+int rename_file(myfs_context *context, const char *oldpath, inode *inod, uint32_t inode_idx, const char *newpath);
+
 #endif

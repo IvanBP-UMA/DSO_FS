@@ -420,3 +420,80 @@ int remove_directory(myfs_context *context, const char *path, inode *dir, uint32
     
     return 0;
 }
+
+int rename_file(myfs_context *context, const char *oldpath, inode *inod, uint32_t inode_idx, const char *newpath){
+    // Remove trailing slashes from paths
+    char *adjusted_oldpath = strdup(oldpath);
+    char *adjusted_newpath = strdup(newpath);
+    remove_trailing_slash(adjusted_oldpath);
+    remove_trailing_slash(adjusted_newpath);
+
+    // Get old file name
+    char old_filename[MAX_DENTRY_NAME_LENGTH];
+    if (get_filename(old_filename, adjusted_oldpath, MAX_DENTRY_NAME_LENGTH)){
+        // Should never happen since filename length was checked on creation
+        return -1;
+    }
+
+    // Get new file name
+    char new_filename[MAX_DENTRY_NAME_LENGTH];
+    if (get_filename(new_filename, adjusted_newpath, MAX_DENTRY_NAME_LENGTH)){
+        // Should never happen since filename length was checked on creation
+        return -1;
+    }
+
+    // Get old parentdir inode
+    remove_filename(adjusted_oldpath);
+    inode* old_parentdir;
+    get_inode_by_path(context, adjusted_oldpath, &old_parentdir);
+    if (old_parentdir == NULL){
+        // Should never happen since path correspond with existing directory, parentdir must exist
+        return -ENOENT;
+    }
+
+    // Get new parentdir inode
+    remove_filename(adjusted_newpath);
+    inode *new_parentdir;
+
+    if (strcmp(adjusted_oldpath, adjusted_newpath) == 0){ // File is in the same directory as before, we only change names
+        // Search dentry
+        dentry *dent;
+        get_dentry_by_name(context, old_parentdir, old_filename, &dent);
+        if (dent == NULL){
+            // Should not happen, dentry doesnt exist in parent directory, even if file exists
+            return -ENOENT;
+        }
+
+        // Change name
+        strcpy(dent->name, new_filename);
+
+    }else{ // Have to change directories
+        // Check if new parent directory exists
+        get_inode_by_path(context, adjusted_newpath, &new_parentdir);
+        if (inod == NULL){
+            return -ENOENT;
+        }
+        if (!(S_ISDIR(new_parentdir->inode_mode))){
+            return -ENOTDIR;
+        }
+
+        // Remove dentry from old paren directory
+        delete_dentry(context, old_parentdir, old_filename);
+
+        // Get new dentry in new directory
+        dentry *new_dent;
+        get_free_dentry(context, new_parentdir, &new_dent);
+
+        // Set dentry
+        new_dent->inode_idx = inode_idx;
+        strcpy(new_dent->name, new_filename);
+
+        // Adjust parentdirs link count if moving a directory
+        if (S_ISDIR(inod->inode_mode)){
+            old_parentdir->inode_link_count--;
+            new_parentdir->inode_link_count++;
+        }
+    }
+
+    return 0;
+}

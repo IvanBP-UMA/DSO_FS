@@ -32,6 +32,53 @@ void get_dentry_by_idx(myfs_context* context, inode *dir, int idx, dentry **dent
     
 }
 
+void get_dentry_by_name(myfs_context *context, inode *dir, const char *dentry_name, dentry **dent){
+    if (!(S_ISDIR(dir->inode_mode))){
+        *dent = NULL;
+        return;
+    }
+
+    // Get pointer to first allocated datablock or directory dir
+    uint8_t pointer_idx = 0;
+    uint32_t datablock_idx = dir->direct_pointer[pointer_idx];
+    uint8_t *datablock;
+    get_datablock_by_idx(context, datablock_idx, &datablock);
+    if (datablock == NULL){
+        // Should never happen, datablock index are verified on allocation
+        *dent = NULL;
+        return;
+    }
+
+    // Pointer to dentry inside datablock
+    *dent = (dentry*)datablock;
+    uint8_t dentry_idx = 0;
+
+    // Iterate over dentries until there are no more dentries or we have found the correct dentry
+    while (((*dent)->inode_idx != 0) && (strcmp((*dent)->name, dentry_name) != 0)){
+        (*dent)++;
+        dentry_idx++;
+
+        // Once we read all dentries in datablock, move to next datablock
+        if (dentry_idx == context->dentries_per_datablock){
+            pointer_idx++;
+            if (pointer_idx >= dir->allocated_blocks){
+                // No more allocated datablocks for dir
+                *dent = NULL;
+                break;
+            }
+            datablock_idx = dir->direct_pointer[pointer_idx];
+            get_datablock_by_idx(context, datablock_idx, &datablock);
+            if (datablock == NULL){
+                // This should never happen, datablock index are verified on allocation
+                *dent = NULL;
+                break;
+            }
+            *dent = (dentry*)datablock;
+            dentry_idx = 0;
+        }
+    }
+}
+
 void get_free_dentry(myfs_context *context, inode *dir, dentry **dent){
     if (!(dir->inode_mode & S_IFDIR)){
         *dent = NULL;
@@ -94,12 +141,14 @@ void delete_dentry(myfs_context *context, inode *dir, const char *dentry_name){
             pointer_idx++;
             if (pointer_idx >= dir->allocated_blocks){
                 // No more allocated datablocks for dir
+                dent = NULL;
                 break;
             }
             datablock_idx = dir->direct_pointer[pointer_idx];
             get_datablock_by_idx(context, datablock_idx, &datablock);
             if (datablock == NULL){
                 // This should never happen, datablock index are verified on allocation
+                dent = NULL;
                 break;
             }
             dent = (dentry*)datablock;
@@ -107,7 +156,7 @@ void delete_dentry(myfs_context *context, inode *dir, const char *dentry_name){
         }
     }
 
-    if (dent->inode_idx == 0){
+    if ((dent == NULL) || (dent->inode_idx == 0)){
         // We have not found the dentry we were looking for
         return;
     }

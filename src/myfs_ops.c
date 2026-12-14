@@ -191,7 +191,15 @@ int myfs_rmdir(const char *path){
 }
 
 int myfs_rename(const char *oldpath , const char *newpath){
-    return -ENOENT;
+    myfs_context *context = (myfs_context*)fuse_get_context()->private_data;
+    inode *inod;
+
+    uint32_t inode_idx = get_inode_by_path(context, oldpath, &inod);
+    if (inod == NULL){ // File doesn't exist, can't move it
+        return -ENOENT;
+    }
+
+    return rename_file(context, oldpath, inod, inode_idx, newpath);
 }
 
 int myfs_chmod(const char *path, mode_t mode){
