@@ -64,4 +64,8 @@ int remove_directory(myfs_context *context, char *path, inode *dir, uint32_t dir
 // If succesful return 0, otherwise return error
 int rename_file(myfs_context *context, char *oldpath, inode *inod, uint32_t inode_idx, char *newpath);
 
+// Create hardlink in path path, pointing to inode with index inode_idx
+// If succesful return 0, otherwise return error code
+int create_hard_link(myfs_context *context, char *path, uint32_t inode_idx);
+
 #endif

@@ -494,3 +494,35 @@ int rename_file(myfs_context *context, char *oldpath, inode *inod, uint32_t inod
 
     return 0;
 }
+
+int create_hard_link(myfs_context *context, char *path, uint32_t inode_idx){
+    // Check valid filename
+    char filename[MAX_DENTRY_NAME_LENGTH];
+    if (get_filename(filename, path, MAX_DENTRY_NAME_LENGTH)){
+        // New filename exceeds max filename size
+        return -E2BIG;
+    }
+
+    // Get parentdir inode
+    remove_filename(path);
+    inode* parentdir;
+    get_inode_by_path(context, path, &parentdir);
+    if (parentdir == NULL){
+        // Parent directory in hardlink path does not exist
+        return -ENOENT;
+    }
+
+    // Get new dentry
+    dentry *dent;
+    get_free_dentry(context, parentdir, &dent);
+    if (dent == NULL){
+        // No free dentry left
+        return -ENOSPC;
+    }
+
+    // Set values of new dentry
+    dent->inode_idx = inode_idx;
+    strcpy(dent->name, filename);
+
+    return 0;
+}

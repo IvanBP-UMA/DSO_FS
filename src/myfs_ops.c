@@ -250,7 +250,25 @@ int myfs_symlink(const char *target, const char *linkpath){
 }
 
 int myfs_hardlink(const char *oldpath, const char *newpath){
-    return -ENOENT;
+    myfs_context *context = (myfs_context*)fuse_get_context()->private_data;
+    inode *inod;
+
+    uint32_t inode_idx = get_inode_by_path(context, oldpath, &inod);
+    if (inod == NULL){ // File doesn't exist, can't create hardlink to it
+        return -ENOENT;
+    }
+    if (S_ISDIR(inod->inode_mode)){ // Path to directory, can't create hardlink to it
+        return -EISDIR;
+    }
+
+    char *modifiable_path = strdup(newpath);
+    int res = create_hard_link(context, modifiable_path, inode_idx);
+    free(modifiable_path);
+    if (!res){
+        inod->inode_link_count++;
+    }
+
+    return 0;
 }
 
 int myfs_statfs(const char *path, struct statvfs *stbuf){
