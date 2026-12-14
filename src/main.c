@@ -20,7 +20,8 @@ static struct fuse_operations myfs_ops = {
     .truncate = myfs_truncate,
     .utimens = myfs_utimens,
     .symlink = myfs_symlink,
-    .link = myfs_hardlink
+    .link = myfs_hardlink,
+    .statfs = myfs_statfs
 };
 
 int main(int argc, char **argv){

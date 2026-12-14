@@ -252,3 +252,27 @@ int myfs_symlink(const char *target, const char *linkpath){
 int myfs_hardlink(const char *oldpath, const char *newpath){
     return -ENOENT;
 }
+
+int myfs_statfs(const char *path, struct statvfs *stbuf){
+    myfs_context *context = (myfs_context*)fuse_get_context()->private_data;
+    memset(stbuf, 0, sizeof(struct statvfs));
+
+    // Blocksize info
+    stbuf->f_bsize = context->sb->datablock_size;
+    stbuf->f_frsize = context->sb->datablock_size;
+
+    // Datablock info
+    stbuf->f_blocks = context->sb->datablock_count;
+    stbuf->f_bfree = context->sb->free_datablock_count;
+    stbuf->f_bavail = context->sb->free_datablock_count;
+
+    // Inode info
+    stbuf->f_files = context->sb->inode_count;
+    stbuf->f_ffree = context->sb->free_inode_count;
+    stbuf->f_favail = context->sb->free_inode_count;
+
+    // ID
+    stbuf->f_fsid = 777;
+
+    return 0;
+}

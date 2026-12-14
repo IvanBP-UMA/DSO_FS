@@ -20,5 +20,6 @@ int myfs_truncate(const char *path, off_t offset);
 int myfs_utimens(const char *path, const struct timespec tv[2]);
 int myfs_symlink(const char *target, const char *linkpath);
 int myfs_hardlink(const char *oldpath, const char *newpath);
+int myfs_statfs(const char *path, struct statvfs *stbuf);
 
 #endif
