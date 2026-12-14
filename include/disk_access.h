@@ -45,6 +45,10 @@ int write_file(myfs_context *context, inode *inod, size_t size, off_t offset, co
 // If successful, returns new file inode_idx, otherwise returns 0 and *inod points to NULL
 uint32_t create_new_file(myfs_context *context, const char *path, mode_t mode, uid_t uid, gid_t gid, inode **inod);
 
+// Truncate the size of the file
+// If successful, returns 0 else return error number
+int truncate_file(myfs_context *context, inode *inod, off_t offset);
+
 // Delete file at path path
 void remove_file(myfs_context *context, const char *path, inode *inod, uint32_t inod_idx);
 

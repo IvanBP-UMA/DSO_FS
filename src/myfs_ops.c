@@ -203,7 +203,12 @@ int myfs_chown(const char *path, uid_t uid, gid_t gid){
 }
 
 int myfs_truncate(const char *path, off_t offset){
-    return -ENOENT;
+    myfs_context *context = (myfs_context*)fuse_get_context()->private_data;
+    inode *inod;
+    get_inode_by_path(context, path, &inod);
+    if(inod == NULL) return -ENOENT;
+    if(!S_ISREG(inod->inode_mode)) return -EISDIR;
+    return truncate_file(context, inod, offset);
 }
 
 int myfs_utimens(const char *path, const struct timespec tv[2]){
