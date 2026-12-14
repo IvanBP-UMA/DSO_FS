@@ -187,7 +187,7 @@ int write_file(myfs_context *context, inode *inod, size_t size, off_t offset, co
     return bytes_written;
 }
 
-uint32_t create_new_file(myfs_context *context, const char *path, mode_t mode, uid_t uid, gid_t gid, inode **inod){
+uint32_t create_new_file(myfs_context *context, char *path, mode_t mode, uid_t uid, gid_t gid, inode **inod){
     // Check valid filename
     char filename[MAX_DENTRY_NAME_LENGTH];
     if (get_filename(filename, path, MAX_DENTRY_NAME_LENGTH)){
@@ -196,7 +196,7 @@ uint32_t create_new_file(myfs_context *context, const char *path, mode_t mode, u
     }
 
     // Check existence of parentdir
-    char *parentdir_path = strdup(path);
+    char *parentdir_path = path;
     remove_filename(parentdir_path);
     inode *parentdir;
     get_inode_by_path(context, parentdir_path, &parentdir);
@@ -282,7 +282,7 @@ int truncate_file(myfs_context *context, inode *inod, off_t offset){
     return 0;
 }
 
-void remove_file(myfs_context *context, const char *path, inode *inod, uint32_t inod_idx){
+void remove_file(myfs_context *context, char *path, inode *inod, uint32_t inod_idx){
     // Get filename
     char filename[MAX_DENTRY_NAME_LENGTH];
     if (get_filename(filename, path, MAX_DENTRY_NAME_LENGTH)){
@@ -300,7 +300,7 @@ void remove_file(myfs_context *context, const char *path, inode *inod, uint32_t 
     free_inode(context, inod, inod_idx);
 
     // Get parentdir inode
-    char *parentdir_path = strdup(path);
+    char *parentdir_path = path;
     remove_filename(parentdir_path);
     inode* parentdir;
     get_inode_by_path(context, parentdir_path, &parentdir);
@@ -313,7 +313,7 @@ void remove_file(myfs_context *context, const char *path, inode *inod, uint32_t 
     delete_dentry(context, parentdir, filename);
 }
 
-void create_new_directory(myfs_context *context, const char *path, mode_t mode, uid_t uid, gid_t gid, inode **inod){
+void create_new_directory(myfs_context *context, char *path, mode_t mode, uid_t uid, gid_t gid, inode **inod){
     // Check valid filename
     char filename[MAX_DENTRY_NAME_LENGTH];
     if (get_filename(filename, path, MAX_DENTRY_NAME_LENGTH)){
@@ -322,7 +322,7 @@ void create_new_directory(myfs_context *context, const char *path, mode_t mode, 
     }
 
     // Check existence of parentdir
-    char *parentdir_path = strdup(path);
+    char *parentdir_path = path;
     remove_filename(parentdir_path);
     inode *parentdir;
     uint32_t parentdir_idx = get_inode_by_path(context, parentdir_path, &parentdir);
@@ -378,15 +378,14 @@ void create_new_directory(myfs_context *context, const char *path, mode_t mode, 
 
 }
 
-int remove_directory(myfs_context *context, const char *path, inode *dir, uint32_t dir_inode_idx){
-    char *adjusted_path = strdup(path);
-    remove_trailing_slash(adjusted_path);
+int remove_directory(myfs_context *context, char *path, inode *dir, uint32_t dir_inode_idx){
+    remove_trailing_slash(path);
 
     // Get directory name
     char filename[MAX_DENTRY_NAME_LENGTH];
-    if (get_filename(filename, adjusted_path, MAX_DENTRY_NAME_LENGTH)){
+    if (get_filename(filename, path, MAX_DENTRY_NAME_LENGTH)){
         // Should never happen since filename length was checked on creation
-        return -1;
+        return -E2BIG;
     }
 
     // Check if directory is empty
@@ -404,12 +403,12 @@ int remove_directory(myfs_context *context, const char *path, inode *dir, uint32
     free_inode(context, dir, dir_inode_idx);
 
     // Get parentdir inode
-    remove_filename(adjusted_path);
+    remove_filename(path);
     inode* parentdir;
-    get_inode_by_path(context, adjusted_path, &parentdir);
+    get_inode_by_path(context, path, &parentdir);
     if (parentdir == NULL){
         // Should never happen since path correspond with existing directory, parentdir must exist
-        return -1;
+        return -ENOENT;
     }
 
     // Delete dentry from parent directory
@@ -421,41 +420,39 @@ int remove_directory(myfs_context *context, const char *path, inode *dir, uint32
     return 0;
 }
 
-int rename_file(myfs_context *context, const char *oldpath, inode *inod, uint32_t inode_idx, const char *newpath){
+int rename_file(myfs_context *context, char *oldpath, inode *inod, uint32_t inode_idx, char *newpath){
     // Remove trailing slashes from paths
-    char *adjusted_oldpath = strdup(oldpath);
-    char *adjusted_newpath = strdup(newpath);
-    remove_trailing_slash(adjusted_oldpath);
-    remove_trailing_slash(adjusted_newpath);
+    remove_trailing_slash(oldpath);
+    remove_trailing_slash(newpath);
 
     // Get old file name
     char old_filename[MAX_DENTRY_NAME_LENGTH];
-    if (get_filename(old_filename, adjusted_oldpath, MAX_DENTRY_NAME_LENGTH)){
+    if (get_filename(old_filename, oldpath, MAX_DENTRY_NAME_LENGTH)){
         // Should never happen since filename length was checked on creation
-        return -1;
+        return -E2BIG;
     }
 
     // Get new file name
     char new_filename[MAX_DENTRY_NAME_LENGTH];
-    if (get_filename(new_filename, adjusted_newpath, MAX_DENTRY_NAME_LENGTH)){
-        // Should never happen since filename length was checked on creation
-        return -1;
+    if (get_filename(new_filename, newpath, MAX_DENTRY_NAME_LENGTH)){
+        // Could happen if new filename exceeds max lenght
+        return -E2BIG;
     }
 
     // Get old parentdir inode
-    remove_filename(adjusted_oldpath);
+    remove_filename(oldpath);
     inode* old_parentdir;
-    get_inode_by_path(context, adjusted_oldpath, &old_parentdir);
+    get_inode_by_path(context, oldpath, &old_parentdir);
     if (old_parentdir == NULL){
         // Should never happen since path correspond with existing directory, parentdir must exist
         return -ENOENT;
     }
 
     // Get new parentdir inode
-    remove_filename(adjusted_newpath);
+    remove_filename(newpath);
     inode *new_parentdir;
 
-    if (strcmp(adjusted_oldpath, adjusted_newpath) == 0){ // File is in the same directory as before, we only change names
+    if (strcmp(oldpath, newpath) == 0){ // File is in the same directory as before, we only change names
         // Search dentry
         dentry *dent;
         get_dentry_by_name(context, old_parentdir, old_filename, &dent);
@@ -469,7 +466,7 @@ int rename_file(myfs_context *context, const char *oldpath, inode *inod, uint32_
 
     }else{ // Have to change directories
         // Check if new parent directory exists
-        get_inode_by_path(context, adjusted_newpath, &new_parentdir);
+        get_inode_by_path(context, newpath, &new_parentdir);
         if (inod == NULL){
             return -ENOENT;
         }

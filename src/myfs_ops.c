@@ -121,7 +121,9 @@ int myfs_create(const char *path, mode_t mode, struct fuse_file_info *fi){
 
     uint32_t inode_idx = get_inode_by_path(context, path, &inod);
     if (inod == NULL){ // File doesnt exist, we have to create it
-        inode_idx = create_new_file(context, path, mode, fuse_cont->uid, fuse_cont->gid, &inod);
+        char *modifiable_path = strdup(path);
+        inode_idx = create_new_file(context, modifiable_path, mode, fuse_cont->uid, fuse_cont->gid, &inod);
+        free(modifiable_path);
         if (inod == NULL){
             // File creation failed at some point
             return -ENOMEM;
@@ -146,7 +148,9 @@ int myfs_rm(const char *path){
         return -EISDIR;
     }
 
-    remove_file(context, path, inod, inode_idx);
+    char *modifiable_path = strdup(path);
+    remove_file(context, modifiable_path, inod, inode_idx);
+    free(modifiable_path);
 
     return 0;
 }
@@ -159,7 +163,9 @@ int myfs_mkdir(const char *path, mode_t mode){
 
     get_inode_by_path(context, path, &inod);
     if (inod == NULL){ // Dir does not exist, we have to create it
-        create_new_directory(context, path, mode, fuse_cont->uid, fuse_cont->gid, &inod);
+        char *modifiable_path = strdup(path);
+        create_new_directory(context, modifiable_path, mode, fuse_cont->uid, fuse_cont->gid, &inod);
+        free(modifiable_path);
         if (inod == NULL){
             // Directory creation failed at some point
             return -ENOMEM;
@@ -187,19 +193,29 @@ int myfs_rmdir(const char *path){
         return -ENOTDIR;
     }
 
-    return remove_directory(context, path, inod, inode_idx);
+    char *modifiable_path = strdup(path);
+    int result = remove_directory(context, modifiable_path, inod, inode_idx);
+    free(modifiable_path);
+
+    return result;
 }
 
 int myfs_rename(const char *oldpath , const char *newpath){
     myfs_context *context = (myfs_context*)fuse_get_context()->private_data;
     inode *inod;
-
+    
     uint32_t inode_idx = get_inode_by_path(context, oldpath, &inod);
     if (inod == NULL){ // File doesn't exist, can't move it
         return -ENOENT;
     }
 
-    return rename_file(context, oldpath, inod, inode_idx, newpath);
+    char *modifiable_oldpath = strdup(oldpath);
+    char *modifiable_newpath = strdup(newpath);
+    int result = rename_file(context, modifiable_oldpath, inod, inode_idx, modifiable_newpath);
+    free(modifiable_oldpath);
+    free(modifiable_newpath);
+
+    return result;
 }
 
 int myfs_chmod(const char *path, mode_t mode){

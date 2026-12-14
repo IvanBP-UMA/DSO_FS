@@ -43,25 +43,25 @@ int write_file(myfs_context *context, inode *inod, size_t size, off_t offset, co
 
 // Create new file and point *inod to associated inode
 // If successful, returns new file inode_idx, otherwise returns 0 and *inod points to NULL
-uint32_t create_new_file(myfs_context *context, const char *path, mode_t mode, uid_t uid, gid_t gid, inode **inod);
+uint32_t create_new_file(myfs_context *context, char *path, mode_t mode, uid_t uid, gid_t gid, inode **inod);
 
 // Truncate the size of the file
 // If successful, returns 0 else return error number
 int truncate_file(myfs_context *context, inode *inod, off_t offset);
 
 // Delete file at path path
-void remove_file(myfs_context *context, const char *path, inode *inod, uint32_t inod_idx);
+void remove_file(myfs_context *context, char *path, inode *inod, uint32_t inod_idx);
 
 // Create new directory and point *inod to associated inode
 // If directory cannot be created *inod points to NULL
-void create_new_directory(myfs_context *context, const char *path, mode_t mode, uid_t uid, gid_t gid, inode **inod);
+void create_new_directory(myfs_context *context, char *path, mode_t mode, uid_t uid, gid_t gid, inode **inod);
 
 // Delete empty directory
 // If successful return 0. If directory is not empty, return -ENOTEMPTY
-int remove_directory(myfs_context *context, const char *path, inode *dir, uint32_t dir_inode_idx);
+int remove_directory(myfs_context *context, char *path, inode *dir, uint32_t dir_inode_idx);
 
 // Move file or directory from oldpath to newpath
 // If succesful return 0, otherwise return error
-int rename_file(myfs_context *context, const char *oldpath, inode *inod, uint32_t inode_idx, const char *newpath);
+int rename_file(myfs_context *context, char *oldpath, inode *inod, uint32_t inode_idx, char *newpath);
 
 #endif
