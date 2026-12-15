@@ -219,11 +219,33 @@ int myfs_rename(const char *oldpath , const char *newpath){
 }
 
 int myfs_chmod(const char *path, mode_t mode){
-    return -ENOENT;
+    myfs_context *context = (myfs_context*)fuse_get_context()->private_data;
+    inode *inod;
+    get_inode_by_path(context, path, &inod);
+    if(inod == NULL) return -ENOENT;
+    uid_t caller_uid = fuse_get_context()->uid;
+    if(caller_uid != 0 && caller_uid != inod->inode_uid)
+    return -EPERM;
+    inod->inode_mode = mode;
+    return 0;
 }
 
 int myfs_chown(const char *path, uid_t uid, gid_t gid){
-    return -ENOENT;
+    myfs_context *context = (myfs_context*)fuse_get_context()->private_data;
+    inode *inod;
+    get_inode_by_path(context, path, &inod);
+    uid_t caller_uid = fuse_get_context()->uid;
+    if(inod == NULL) return -ENOENT;
+    if(caller_uid != 0 && uid != inod->inode_uid && uid != (uid_t)-1) return -EPERM;
+    if(caller_uid != 0 && caller_uid != inod->inode_uid) return -EPERM;
+    if(caller_uid != 0 && gid != (gid_t)-1 && gid != inod->inode_gid && gid != fuse_get_context()->gid) return -EPERM;
+    if(uid != (uid_t)-1){
+        inod->inode_uid = uid;
+    }
+    if(gid != (gid_t)-1){
+        inod->inode_gid = gid;
+    }
+    return 0;
 }
 
 int myfs_truncate(const char *path, off_t offset){
