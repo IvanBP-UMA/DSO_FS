@@ -267,8 +267,39 @@ int myfs_utimens(const char *path, const struct timespec tv[2]){
     return 0;
 }
 
+int myfs_readlink(const char *path, char *buf, size_t size){
+    myfs_context *context = (myfs_context*)fuse_get_context()->private_data;
+    inode *inod;
+
+    get_inode_by_path(context, path, &inod);
+    if (inod == NULL){ // Symlink does not exist
+        return -ENOENT;
+    }
+    if (!(S_ISLNK(inod->inode_mode))){ // File is not symlink
+        return -ENOENT;
+    }
+
+    int read_res;
+    read_res = read_file(context, inod, size, 0, buf);
+    if (read_res < 0){
+        return read_res;
+    };
+
+    return 0;
+}
+
 int myfs_symlink(const char *target, const char *linkpath){
-    return -ENOENT;
+    struct fuse_context *fuse_cont = fuse_get_context();
+    myfs_context *context = fuse_cont->private_data;
+    inode *inod;
+
+    get_inode_by_path(context, target, &inod);
+
+    char *modifiable_linkpath = strdup(linkpath);
+    int res = create_symbolic_link(context, modifiable_linkpath, fuse_cont->uid, fuse_cont->gid, target, &inod);
+    free(modifiable_linkpath);
+
+    return res;
 }
 
 int myfs_hardlink(const char *oldpath, const char *newpath){

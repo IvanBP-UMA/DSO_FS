@@ -474,12 +474,16 @@ int rename_file(myfs_context *context, char *oldpath, inode *inod, uint32_t inod
             return -ENOTDIR;
         }
 
-        // Remove dentry from old paren directory
-        delete_dentry(context, old_parentdir, old_filename);
-
         // Get new dentry in new directory
         dentry *new_dent;
         get_free_dentry(context, new_parentdir, &new_dent);
+        if (new_dent == NULL){
+            // Could not find empty dentry in new parentdir
+            return -ENOSPC;
+        }
+
+        // Remove dentry from old paren directory
+        delete_dentry(context, old_parentdir, old_filename);
 
         // Set dentry
         new_dent->inode_idx = inode_idx;
@@ -491,6 +495,72 @@ int rename_file(myfs_context *context, char *oldpath, inode *inod, uint32_t inod
             new_parentdir->inode_link_count++;
         }
     }
+
+    return 0;
+}
+
+int create_symbolic_link(myfs_context *context, char *linkpath, uid_t uid, gid_t gid, const char *target, inode **inod){
+    // Check valid filename
+    char filename[MAX_DENTRY_NAME_LENGTH];
+    if (get_filename(filename, linkpath, MAX_DENTRY_NAME_LENGTH)){
+        // New filename exceeds max filename size
+        *inod = NULL;
+        return -E2BIG;
+    }
+
+    // Get parentdir inode
+    fprintf(stderr, "[CREATE_SYMLINK] Symbolic link path: %s\n", linkpath);
+    remove_filename(linkpath);
+    inode* parentdir;
+    get_inode_by_path(context, linkpath, &parentdir);
+    if (parentdir == NULL){
+        // Parent directory in symbolic link path does not exist
+        *inod = NULL;
+        return -ENOENT;
+    }
+    fprintf(stderr, "[CREATE_SYMLINK] Symbolic link parent directory path: %s\n", linkpath);
+
+    // Get empty dentry pointer to add new file to parent dir
+    dentry *new_dentry;
+    get_free_dentry(context, parentdir, &new_dentry);
+    if (new_dentry == NULL){
+        *inod = NULL;
+        return -ENOSPC;
+    }
+
+    // Get free inode pointer for new file
+    uint32_t free_inode_idx = get_free_inode(context, inod);
+    if (*inod == NULL){
+        *inod = NULL;
+        return -ENOSPC;
+    }
+
+    // Allocate datablock for new file
+    uint8_t *datablock;
+    get_free_datablock(context, *inod, &datablock);
+    if (datablock == NULL){
+        *inod = NULL;
+        return -ENOSPC;
+    }
+
+    // Set inode metadata
+    (*inod)->inode_mode = S_IFLNK | 0777;
+    (*inod)->inode_uid = uid;
+    (*inod)->inode_gid = gid;
+    (*inod)->inode_link_count = 1;
+
+    timespec_get(&((*inod)->inode_ctime), TIME_UTC);
+    timespec_get(&((*inod)->inode_atime), TIME_UTC);
+    timespec_get(&((*inod)->inode_mtime), TIME_UTC);
+
+    (*inod)->file_size = strlen(target);
+
+    // Set datablock contents
+    memcpy(datablock, target, strlen(target));
+
+    // Set dentry data
+    strcpy(new_dentry->name, filename);
+    new_dentry->inode_idx = free_inode_idx;
 
     return 0;
 }

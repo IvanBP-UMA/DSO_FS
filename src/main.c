@@ -19,6 +19,7 @@ static struct fuse_operations myfs_ops = {
     .chown = myfs_chown,
     .truncate = myfs_truncate,
     .utimens = myfs_utimens,
+    .readlink = myfs_readlink,
     .symlink = myfs_symlink,
     .link = myfs_hardlink,
     .statfs = myfs_statfs
