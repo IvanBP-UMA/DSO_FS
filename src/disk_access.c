@@ -290,14 +290,19 @@ void remove_file(myfs_context *context, char *path, inode *inod, uint32_t inod_i
         return;
     }
 
-    // Free file datablocks
-    for (int i = 0; i<inod->allocated_blocks; i++){
-        free_datablock(context, inod->direct_pointer[i]);
-        inod->direct_pointer[i] = 0;
+    // Check if there are hardlinks to file
+    if (inod->inode_link_count == 1){ 
+        // Free file datablocks
+        for (int i = 0; i<inod->allocated_blocks; i++){
+            free_datablock(context, inod->direct_pointer[i]);
+            inod->direct_pointer[i] = 0;
+        }
+        // Free inode 
+        free_inode(context, inod, inod_idx);
+    } else {
+        // Reduce link count
+        inod->inode_link_count--;
     }
-
-    // Free inode
-    free_inode(context, inod, inod_idx);
 
     // Get parentdir inode
     char *parentdir_path = path;
@@ -509,7 +514,6 @@ int create_symbolic_link(myfs_context *context, char *linkpath, uid_t uid, gid_t
     }
 
     // Get parentdir inode
-    fprintf(stderr, "[CREATE_SYMLINK] Symbolic link path: %s\n", linkpath);
     remove_filename(linkpath);
     inode* parentdir;
     get_inode_by_path(context, linkpath, &parentdir);
@@ -518,7 +522,14 @@ int create_symbolic_link(myfs_context *context, char *linkpath, uid_t uid, gid_t
         *inod = NULL;
         return -ENOENT;
     }
-    fprintf(stderr, "[CREATE_SYMLINK] Symbolic link parent directory path: %s\n", linkpath);
+
+    // Check target path length
+    size_t target_len = strlen(target); 
+    if (target_len + 1 > context->sb->datablock_size){ // We account for NULL terminator
+        // Target path longer than datablock size
+        *inod = NULL;
+        return -ENAMETOOLONG;
+    }
 
     // Get empty dentry pointer to add new file to parent dir
     dentry *new_dentry;
@@ -553,10 +564,10 @@ int create_symbolic_link(myfs_context *context, char *linkpath, uid_t uid, gid_t
     timespec_get(&((*inod)->inode_atime), TIME_UTC);
     timespec_get(&((*inod)->inode_mtime), TIME_UTC);
 
-    (*inod)->file_size = strlen(target);
+    (*inod)->file_size = target_len;
 
     // Set datablock contents
-    memcpy(datablock, target, strlen(target));
+    memcpy(datablock, target, target_len + 1);
 
     // Set dentry data
     strcpy(new_dentry->name, filename);

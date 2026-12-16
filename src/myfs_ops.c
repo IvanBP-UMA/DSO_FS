@@ -144,7 +144,7 @@ int myfs_rm(const char *path){
     if (inod == NULL){ // File doesn't exist, can't delete it
         return -ENOENT;
     }
-    if (!S_ISREG(inod->inode_mode)){ // Path correspond to dir, not to regular file
+    if (S_ISDIR(inod->inode_mode)){ // Path correspond to dir, not to regular file
         return -EISDIR;
     }
 
@@ -279,11 +279,12 @@ int myfs_readlink(const char *path, char *buf, size_t size){
         return -ENOENT;
     }
 
-    int read_res;
-    read_res = read_file(context, inod, size, 0, buf);
-    if (read_res < 0){
-        return read_res;
+    int read_bytes;
+    read_bytes = read_file(context, inod, size - 1, 0, buf);
+    if (read_bytes < 0){
+        return read_bytes;
     };
+    buf[read_bytes] = 0;
 
     return 0;
 }
@@ -292,8 +293,6 @@ int myfs_symlink(const char *target, const char *linkpath){
     struct fuse_context *fuse_cont = fuse_get_context();
     myfs_context *context = fuse_cont->private_data;
     inode *inod;
-
-    get_inode_by_path(context, target, &inod);
 
     char *modifiable_linkpath = strdup(linkpath);
     int res = create_symbolic_link(context, modifiable_linkpath, fuse_cont->uid, fuse_cont->gid, target, &inod);
