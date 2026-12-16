@@ -346,3 +346,8 @@ int myfs_statfs(const char *path, struct statvfs *stbuf){
 
     return 0;
 }
+
+void myfs_destroy(void *private_data){
+    myfs_context *context = (myfs_context*)private_data;
+    myfs_context_destroy(context);
+}

@@ -25,6 +25,9 @@ typedef struct {
 // Initialise myfs_context_struct reading from backing file
 int myfs_context_init(myfs_context *context, const char *backing_file);
 
+// Destroy filesystem context and unmap backing file from memory
+void myfs_context_destroy(myfs_context *context);
+
 // Get inode by its file path
 // If found returns inode index and *inod points to inode, else, return 0 and *inod points to NULL
 uint32_t get_inode_by_path(myfs_context *context, const char *path, inode **inod);

@@ -22,7 +22,8 @@ static struct fuse_operations myfs_ops = {
     .readlink = myfs_readlink,
     .symlink = myfs_symlink,
     .link = myfs_hardlink,
-    .statfs = myfs_statfs
+    .statfs = myfs_statfs,
+    .destroy = myfs_destroy
 };
 
 int main(int argc, char **argv){

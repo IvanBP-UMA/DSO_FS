@@ -30,6 +30,10 @@ int myfs_context_init(myfs_context *context, const char *backing_file){
 
     // mmap the entire backing file
     void *base = mmap(NULL, backing_file_stats->st_size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+    if (base == MAP_FAILED){
+        printf("Error mmaping backing file at path %s\n", backing_file);
+        return 1;
+    }
     context->sb = (superblock*)base;
     
     context->inode_bitmap_size = context->sb->inode_count/8;
@@ -42,6 +46,29 @@ int myfs_context_init(myfs_context *context, const char *backing_file){
 
     context->dentries_per_datablock = context->sb->datablock_size / sizeof(dentry);
     return 0;
+}
+
+void myfs_context_destroy(myfs_context *context){
+    if (context == NULL){
+        return;
+    }
+
+    if ((context->sb == NULL) && (context->sb != MAP_FAILED)){
+        struct stat *backing_file_stats = (struct stat*)malloc(sizeof(struct stat));
+        if (fstat(context->backing_file_fd, backing_file_stats)){
+            printf("Error getting information about backing file\n");
+            return;
+        }
+        if (msync(context->sb, backing_file_stats->st_size, MS_SYNC) == -1){
+            printf("Error syncing all changes to backing file\n");
+        }
+        if (munmap(context->sb, backing_file_stats->st_size) == -1){
+            printf("Error unmaping backing file\n");
+        }
+    }
+
+    close(context->backing_file_fd);
+    free(context);
 }
 
 // Private function to recursively travel down a path

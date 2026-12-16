@@ -22,5 +22,6 @@ int myfs_readlink(const char *path, char *buf, size_t size);
 int myfs_symlink(const char *target, const char *linkpath);
 int myfs_hardlink(const char *oldpath, const char *newpath);
 int myfs_statfs(const char *path, struct statvfs *stbuf);
+void myfs_destroy(void *private_data);
 
 #endif
