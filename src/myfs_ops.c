@@ -225,8 +225,8 @@ int myfs_chmod(const char *path, mode_t mode){
     if(inod == NULL) return -ENOENT;
     uid_t caller_uid = fuse_get_context()->uid;
     if(caller_uid != 0 && caller_uid != inod->inode_uid)
-    return -EPERM;
-    inod->inode_mode = mode;
+        return -EPERM;
+    inod->inode_mode = (inod->inode_mode & S_IFMT) | (mode & 07777);
     return 0;
 }
 
